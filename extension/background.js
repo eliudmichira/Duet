@@ -66,11 +66,13 @@ let togetherInfo = { since: null, total: 0 };  // co-watch timer state
 // the user acts on another video, or the current one goes away.
 let primaryTabId = null;
 let primaryFrameId = null;    // null = frame unknown (send to all frames)
+let primaryMuted = false;     // lets an audible player replace an auto-adopted muted video
 let lastTabInfoTime = 0;      // when we last heard from the primary player
 
 function setPrimary(tabId, frameId) {
   primaryTabId = tabId ?? null;
   primaryFrameId = primaryTabId == null ? null : (frameId ?? null);
+  if (primaryTabId == null) primaryMuted = false;
   diag.primaryTabId = primaryTabId;
   diag.primaryFrameId = primaryFrameId;
 }
@@ -300,6 +302,9 @@ async function joinRoom(roomCode, opts = {}) {
     );
   } catch (err) {
     const msg = err?.message || String(err);
+    myUserId = null;
+    roomRef = presenceRef = metaRef = reactionsRef = null;
+    if (!currentRoom) disconnectFirebase();
     if (/PERMISSION_DENIED/i.test(msg)) {
       return { error: "Firebase rules rejected the join. Re-paste the rules from the README." };
     }
@@ -345,17 +350,22 @@ function armDisconnectCleanup() {
 }
 
 async function leaveRoom() {
-  // Capture refs before we null them so the empty-room cleanup below can use them.
+  // Capture refs & detach listeners before awaiting so an in-flight TAB_INFO
+  // or presence callback can't re-write meta/together after we delete them.
   const leavingRoom = currentRoom;
   const leavingRoomRef = roomRef;
+  const ephemeral = (roomRef && myUserId) ? myEphemeralRefs() : [];
+  detachListeners();
+  roomRef = presenceRef = metaRef = reactionsRef = null;
+  currentRoom = myUserId = null;
 
   // RTDB write promises only settle on a server ack, so offline these would
   // hang Leave forever. Bound them; the onDisconnect handlers armed on join
   // remove the same nodes server-side once we go offline below.
   let reachable = true;
-  if (roomRef && myUserId) {
+  if (ephemeral.length) {
     await withTimeout(
-      Promise.all(myEphemeralRefs().map(ref => ref.remove().catch(() => {}))),
+      Promise.all(ephemeral.map(ref => ref.remove().catch(() => {}))),
       5000, "Leaving room"
     ).catch(() => { reachable = false; });
   }
@@ -381,9 +391,9 @@ async function leaveRoom() {
     } catch {}
   }
 
-  detachListeners();
-  roomRef = presenceRef = metaRef = reactionsRef = null;
-  currentRoom = myUserId = null;
+  setPrimary(null);
+  lastTabInfoTime = 0;
+  pendingArrival = null;
   partnerMeta = null;
   myLastTabInfo = null;
   lastPeerCount = 0;
@@ -515,6 +525,8 @@ function handlePeerCountChange(newCount) {
   }
 
   // Together timer: start when room first reaches 2; freeze when it drops below 2
+  // Guard against callbacks racing with leaveRoom().
+  if (!roomRef || !myUserId || !currentRoom) return;
   const togRef = db.ref(`rooms/${currentRoom}/together`);
   if (newCount >= 2 && prev < 2) {
     // Set "since" only if not already set (race-safe via transaction)
@@ -689,12 +701,12 @@ async function getSnapshotFromAnyFrame(tabId, preferFrameId = null) {
 }
 
 // Send to the controlled frame (or the whole tab while its frame is unknown).
-// Rejects when the tab is gone so callers can drop a stale primary.
+// Rejects when the tab or frame is gone so callers can drop a stale primary.
 async function sendToPrimary(message) {
   if (primaryTabId == null) throw new Error("no-primary");
   if (primaryFrameId == null) return sendToAllFrames(primaryTabId, message);
   try { await chrome.tabs.get(primaryTabId); } catch { throw new Error("no-tab"); }
-  return chrome.tabs.sendMessage(primaryTabId, message, { frameId: primaryFrameId }).catch(() => {});
+  return chrome.tabs.sendMessage(primaryTabId, message, { frameId: primaryFrameId });
 }
 
 // ── Rule validation ─────────────────────────────────────────
@@ -1459,8 +1471,10 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
             // SYNC_EVENT.
             const primaryQuiet = (Date.now() - lastTabInfoTime) > 5000;
             const audible = !message.info?.muted;
-            if (!isPrimarySender(_sender) && audible &&
-                (primaryTabId == null || (primaryQuiet && _sender.tab.active))) {
+            const isTop = (_sender.frameId ?? 0) === 0;
+            if (!isPrimarySender(_sender) &&
+                ((primaryTabId == null && (audible || (_sender.tab.active && isTop))) ||
+                 (audible && _sender.tab.active && (primaryQuiet || primaryMuted)))) {
               setPrimary(_sender.tab.id, _sender.frameId ?? 0);
             }
             // Frame not known yet (e.g. just navigated to the partner's page):
@@ -1468,11 +1482,12 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
             // muted ad iframe that reports first doesn't.
             // Exception: the top frame of a page we just opened for you (sites
             // often autoplay muted after a navigation).
-            const arriving = pendingArrival?.tabId === _sender.tab.id && (_sender.frameId ?? 0) === 0;
+            const arriving = pendingArrival?.tabId === _sender.tab.id && isTop;
             if (isPrimarySender(_sender) && primaryFrameId == null && (audible || arriving)) {
               setPrimary(primaryTabId, _sender.frameId ?? 0);
             }
             if (isPrimarySender(_sender) && primaryFrameId != null) {
+              primaryMuted = !audible;
               lastTabInfoTime = Date.now();
               const info = withTabPage(message.info, _sender.tab);
               await pushTabInfo(info);
@@ -1540,12 +1555,15 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
         }
 
         case "SEND_TYPING": {
-          // Broadcast typing indicator to partner
-          if (roomRef && myUserId) {
-            db.ref(`rooms/${currentRoom}/typing/${myUserId}`).set(true).catch(() => {});
-            // Auto-clear after 3 seconds
+          // Broadcast typing indicator to partner (capture room/user so leaving
+          // within 3s can't write to rooms/null).
+          const r = currentRoom, u = myUserId;
+          if (roomRef && r && u) {
+            db.ref(`rooms/${r}/typing/${u}`).set(true).catch(() => {});
             setTimeout(() => {
-              if (roomRef) db.ref(`rooms/${currentRoom}/typing/${myUserId}`).remove().catch(() => {});
+              if (currentRoom === r && myUserId === u && db) {
+                db.ref(`rooms/${r}/typing/${u}`).remove().catch(() => {});
+              }
             }, 3000);
           }
           sendResponse({ ok: true });

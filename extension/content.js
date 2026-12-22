@@ -71,6 +71,9 @@
   let myEmoji = "";
   let agentAdapter = null;
   let agentInitialized = false;
+  let agentAttempts = 0;
+  let videoObserver = null;
+  let videoPollTimer = null;
   let srcSwappedAt = 0;          // when the attached video last changed source
   let seekingAt = 0;             // when the attached video last started a seek
   const SEEK_STALL_MS = 3000;    // a `waiting` this soon after a seek is the seek loading
@@ -232,7 +235,9 @@
   }
 
   function teardown() {
-    try { observer?.disconnect(); } catch {}
+    try { videoObserver?.disconnect(); } catch {}
+    videoObserver = null;
+    if (videoPollTimer) { clearInterval(videoPollTimer); videoPollTimer = null; }
     if (tabInfoTimer) { clearInterval(tabInfoTimer); tabInfoTimer = null; }
     // Hide the UI — extension is gone, anything it claims is stale
     if (uiHost) uiHost.remove();
@@ -258,7 +263,8 @@
   }
 
   async function tryAgentFallback() {
-    if (agentInitialized) return null;
+    if (agentInitialized || agentAttempts >= 2) return null;
+    agentAttempts++;
     try {
       agentInitialized = true;
       dlog("[Duet Agent] Standard detection failed, lazy-loading agent modules...");
@@ -271,6 +277,7 @@
       }
       if (!agentLoaded()) {
         dlog("[Duet Agent] Scripts not loaded after injection");
+        agentInitialized = false; // allow retry on transient navigation failure
         return null;
       }
       dlog("[Duet Agent] Running agent analysis...");
@@ -302,8 +309,8 @@
       }
     }
 
-    // Standard detection found nothing — count consecutive failures
-    noVideoPolls++;
+    // Standard detection found nothing — count consecutive failures (only while in a room)
+    if (S.connected) noVideoPolls++;
 
     // If we already have an active agent adapter, use it
     if (agentAdapter && agentLoaded()) {
@@ -368,6 +375,8 @@
       });
     }));
     v.addEventListener("playing",    guard(() => { if (consumeRemoteEvent("playing")) return; sendSync("play");  sendTabInfo(true); }));
+    v.addEventListener("loadedmetadata", guard(() => { sendTabInfo(true); }));
+    v.addEventListener("durationchange", guard(() => { sendTabInfo(true); }));
     v.addEventListener("timeupdate", guard(() => { sendTabInfo(); }));
     dlog("[Duet] Attached to active video player.");
     render();
@@ -399,7 +408,7 @@
     };
 
     try {
-      const observer = new MutationObserver((mutations) => {
+      videoObserver = new MutationObserver((mutations) => {
         for (const m of mutations) {
           // New nodes added — check for video elements
           if (m.type === "childList" && m.addedNodes.length) {
@@ -413,7 +422,7 @@
           }
         }
       });
-      observer.observe(document.documentElement, {
+      videoObserver.observe(document.documentElement, {
         childList: true, subtree: true, attributes: true,
         attributeFilter: ["src", "style", "class"]
       });
@@ -421,10 +430,10 @@
       // badge, which reads state declared further down this file) + light
       // polling fallback (10s) for edge cases.
       setTimeout(check, 0);
-      setInterval(() => { if (extAlive()) check(); }, 10000);
+      videoPollTimer = setInterval(() => { if (extAlive()) check(); }, 10000);
     } catch {
       // MutationObserver failed — fall back to polling
-      setInterval(() => {
+      videoPollTimer = setInterval(() => {
         if (!extAlive()) return;
         const best = findVideo();
         if (best && best !== video) attachListeners(best);
@@ -506,9 +515,10 @@
     const expected = new Set();
 
     let targetTime = state.currentTime;
+    const rate = typeof state.playbackRate === "number" && state.playbackRate > 0 ? state.playbackRate : 1;
     if (state.action === "play" && typeof state.serverTime === "number" && typeof serverNow === "number") {
       const elapsed = Math.max(0, (serverNow - state.serverTime) / 1000);
-      targetTime = state.currentTime + elapsed;
+      targetTime = state.currentTime + elapsed * rate;
     }
 
     // Is the partner changing play/pause, or just moving the playhead?

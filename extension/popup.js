@@ -125,7 +125,11 @@ $("trouble-link").addEventListener("click", () => {
 });
 
 $("leave-btn").addEventListener("click", async () => {
+  const btn = $("leave-btn");
+  if (btn.disabled) return;
+  btn.disabled = true;
   try { await chrome.runtime.sendMessage({ type: "LEAVE_ROOM" }); } catch {}
+  finally { btn.disabled = false; }
   setDisconnectedState();
 });
 
