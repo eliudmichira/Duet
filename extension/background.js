@@ -29,7 +29,7 @@ if (typeof importScripts === "function") {
 const FIREBASE_CONFIG = {
   apiKey:            "AIzaSyAMT9lZ_CJqMewsosu6yKJ6UcR8nTGSPeA",
   authDomain:        "pausepal-a4d71.firebaseapp.com",
-  databaseURL:       "https://pausepal-a4d71-default-rtdb.firebaseio.com",
+  databaseURL:       "https://pausepal-a4d71-eu.europe-west1.firebasedatabase.app",
   projectId:         "pausepal-a4d71",
   messagingSenderId: "870295332520",
   appId:             "1:870295332520:web:caf80b137bc8b50f5f449d"

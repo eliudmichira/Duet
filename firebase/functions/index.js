@@ -33,43 +33,53 @@ function lastActivity(room) {
   return room.lastTouch || room.state?.serverTime || room.created || 0;
 }
 
+const DB_URLS = [
+  "https://pausepal-a4d71-default-rtdb.firebaseio.com",
+  "https://pausepal-a4d71-eu.europe-west1.firebasedatabase.app"
+];
+
+async function cleanupDatabase(db, label) {
+  const cutoff = Date.now() - MAX_IDLE_MS;
+  let scanned = 0;
+  let deleted = 0;
+
+  // Only rooms whose lastTouch is old — or missing, since nulls sort first —
+  // are read; active rooms are never downloaded. Page with a (lastTouch,
+  // key) cursor so rooms that are skipped (no lastTouch yet, but recent
+  // `created`) aren't re-read forever.
+  let cursor = null;
+  for (let i = 0; i < MAX_BATCHES; i++) {
+    let query = db.ref("rooms").orderByChild("lastTouch");
+    if (cursor) query = query.startAfter(cursor.value, cursor.key);
+    const snap = await query.endAt(cutoff).limitToFirst(BATCH).once("value");
+
+    const updates = {};
+    let count = 0;
+    snap.forEach((roomSnap) => {
+      count++;
+      cursor = { value: roomSnap.child("lastTouch").val(), key: roomSnap.key };
+      const room = roomSnap.val() || {};
+      const idleLimit = room.paired === true ? Date.now() - PAIRED_IDLE_MS : cutoff;
+      if (lastActivity(room) < idleLimit) {
+        updates[`rooms/${roomSnap.key}`] = null;
+        updates[`presence/${roomSnap.key}`] = null;
+        deleted++;
+      }
+    });
+    scanned += count;
+    if (Object.keys(updates).length) await db.ref().update(updates);
+    if (count < BATCH) break;
+  }
+
+  functions.logger.info(`Duet cleanup (${label}): scanned ${scanned} idle-candidate rooms, deleted ${deleted}.`);
+}
+
 exports.cleanupIdleRooms = functions.pubsub
   .schedule("every 24 hours")
   .timeZone("Etc/UTC")
   .onRun(async () => {
-    const db = admin.database();
-    const cutoff = Date.now() - MAX_IDLE_MS;
-    let scanned = 0;
-    let deleted = 0;
-
-    // Only rooms whose lastTouch is old — or missing, since nulls sort first —
-    // are read; active rooms are never downloaded. Page with a (lastTouch,
-    // key) cursor so rooms that are skipped (no lastTouch yet, but recent
-    // `created`) aren't re-read forever.
-    let cursor = null;
-    for (let i = 0; i < MAX_BATCHES; i++) {
-      let query = db.ref("rooms").orderByChild("lastTouch");
-      if (cursor) query = query.startAfter(cursor.value, cursor.key);
-      const snap = await query.endAt(cutoff).limitToFirst(BATCH).once("value");
-
-      const updates = {};
-      let count = 0;
-      snap.forEach((roomSnap) => {
-        count++;
-        cursor = { value: roomSnap.child("lastTouch").val(), key: roomSnap.key };
-        const room = roomSnap.val() || {};
-        const idleLimit = room.paired === true ? Date.now() - PAIRED_IDLE_MS : cutoff;
-        if (lastActivity(room) < idleLimit) {
-          updates[`rooms/${roomSnap.key}`] = null;
-          updates[`presence/${roomSnap.key}`] = null;
-          deleted++;
-        }
-      });
-      scanned += count;
-      if (Object.keys(updates).length) await db.ref().update(updates);
-      if (count < BATCH) break;
+    for (const url of DB_URLS) {
+      await cleanupDatabase(admin.database(url), url);
     }
-
-    functions.logger.info(`Duet cleanup: scanned ${scanned} idle-candidate rooms, deleted ${deleted}.`);
     return null;
   });

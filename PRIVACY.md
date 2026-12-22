@@ -41,7 +41,7 @@ page outside of the active `<video>` element and the page's URL/title.
 ## Where data is stored
 
 All transmitted data is written to a Firebase Realtime Database hosted in
-Google Cloud (US-Central region) and managed by Duet's developer. Access
+Google Cloud (Europe-West / Belgium region) and managed by Duet's developer. Access
 to the project is restricted to the developer; the database is not
 publicly browsable.
 

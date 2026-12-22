@@ -1,7 +1,14 @@
 {
-  "database": {
-    "rules": "firebase/database.rules.json"
-  },
+  "database": [
+    {
+      "target": "duet-default",
+      "rules": "firebase/database.rules.json"
+    },
+    {
+      "target": "duet-eu",
+      "rules": "firebase/database.rules.json"
+    }
+  ],
   "functions": {
     "source": "firebase/functions",
     "runtime": "nodejs22"

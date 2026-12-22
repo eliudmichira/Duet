@@ -1,0 +1,16 @@
+{
+  "projects": {},
+  "targets": {
+    "pausepal-a4d71": {
+      "database": {
+        "duet-default": [
+          "pausepal-a4d71-default-rtdb"
+        ],
+        "duet-eu": [
+          "pausepal-a4d71-eu"
+        ]
+      }
+    }
+  },
+  "etags": {}
+}
