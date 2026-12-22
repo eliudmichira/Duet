@@ -455,8 +455,12 @@ function attachListeners(roomCode) {
       .map(p => ({ userId: p[0], ...p[1] }))
       .sort((a, b) => (b.lastSeen || 0) - (a.lastSeen || 0));
 
+    // The whole `meta` node is watched, so our own writes echo back here.
+    // Skip the work (and the broadcast) when the partner's data is unchanged.
+    const nextPartner = partners[0] || null;
+    if (metaSignature(nextPartner) === metaSignature(partnerMeta)) return;
     const prevPartner = partnerMeta;
-    partnerMeta = partners[0] || null;
+    partnerMeta = nextPartner;
     maybeFollowPartner(prevPartner, partnerMeta);
     rememberPair().catch(() => {});
     if (partnerMeta) {
@@ -1024,6 +1028,11 @@ async function sendToAllFrames(tabId, message) {
 }
 
 // ── Broadcasts to UI ────────────────────────────────────────
+function metaSignature(m) {
+  if (!m) return "";
+  return [m.userId, m.lastSeen, m.url, m.paused, m.currentTime, m.name, m.emoji, m.videoTitle, m.pageTitle]
+    .map(v => v == null ? "" : String(v)).join("\u0001");
+}
 function broadcastToVideoTabs(message) {
   if (message.type === "REMOTE_SYNC") {
     // Partner commands only ever reach the controlled player, never every
@@ -1037,7 +1046,15 @@ function broadcastToVideoTabs(message) {
     return;
   }
 
-  // General broadcasts (reactions, connection status) go to all video tabs
+  // High-frequency / badge-only messages only concern the controlled player's
+  // tab. Sending them to every open tab and iframe on every meta tick and ping
+  // was a broadcast storm; with no primary tab yet, fall back to all tabs.
+  // CONNECTION_STATUS stays global because it only fires on join/leave/peer
+  // changes and every tab needs S.connected so switching video tabs still works.
+  if (message.type !== "CONNECTION_STATUS" && primaryTabId != null) {
+    sendToAllFrames(primaryTabId, message).catch(() => {});
+    return;
+  }
   chrome.tabs.query({}, (tabs) => {
     for (const tab of tabs) {
       if (!tab.id) continue;

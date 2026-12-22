@@ -74,6 +74,7 @@
   let agentAttempts = 0;
   let videoObserver = null;
   let videoPollTimer = null;
+  let fsPollTimer = null;
   let srcSwappedAt = 0;          // when the attached video last changed source
   let seekingAt = 0;             // when the attached video last started a seek
   const SEEK_STALL_MS = 3000;    // a `waiting` this soon after a seek is the seek loading
@@ -238,6 +239,7 @@
     try { videoObserver?.disconnect(); } catch {}
     videoObserver = null;
     if (videoPollTimer) { clearInterval(videoPollTimer); videoPollTimer = null; }
+    if (fsPollTimer) { clearInterval(fsPollTimer); fsPollTimer = null; }
     if (tabInfoTimer) { clearInterval(tabInfoTimer); tabInfoTimer = null; }
     // Hide the UI — extension is gone, anything it claims is stale
     if (uiHost) uiHost.remove();
@@ -397,8 +399,20 @@
   // and re-checks for video elements. Falls back to polling if observer fails.
   function startVideoObserver() {
     let debounceTimer = null;
+    // A large, visible, ready, attached video needs no further scanning on
+    // busy SPAs (YouTube etc.). Small preview/ad clips don't qualify so a real
+    // player mounting later still takes over.
+    const videoStillUsable = () => {
+      if (!video || !video.isConnected) return false;
+      if (video.readyState < 2 || !(video.duration > 0)) return false;
+      if (getComputedStyle(video).visibility === "hidden") return false;
+      const r = video.getBoundingClientRect();
+      return r.width >= 300 && r.height >= 160;
+    };
+    const videoLooksAttached = () => !!(video && video.isConnected && video.readyState >= 2 && video.duration > 0);
     const check = () => {
       if (!extAlive()) return;
+      if (videoStillUsable()) return;
       const best = findVideo();
       if (best && best !== video) attachListeners(best);
     };
@@ -409,16 +423,22 @@
 
     try {
       videoObserver = new MutationObserver((mutations) => {
+        // Cheap early exit (no layout read): once a ready video is attached,
+        // skip style/class churn and only react to newly added nodes or video
+        // src changes (so a main player replacing a small preview still wins).
+        const attached = videoLooksAttached();
         for (const m of mutations) {
           // New nodes added — check for video elements
           if (m.type === "childList" && m.addedNodes.length) {
             debouncedCheck();
             return;
           }
-          // Attribute changed on a video-like element
+          // Attribute changed on a video element
           if (m.type === "attributes" && m.target?.tagName === "VIDEO") {
-            debouncedCheck();
-            return;
+            if (!attached || m.attributeName === "src") {
+              debouncedCheck();
+              return;
+            }
           }
         }
       });
@@ -624,7 +644,11 @@
     // `> 0` so live partners still get to publish.
     if (!isTopFrame && !(video.duration > 0)) return;
     const now = Date.now();
-    if (!force && now - lastTabInfoAt < 1000) return;
+    // Playing videos publish every second so drift tracking stays live. A
+    // paused player only needs a heartbeat inside the 15s freshness window,
+    // so slow paused writes down to one every 4s.
+    const minGap = video.paused ? 4000 : 1000;
+    if (!force && now - lastTabInfoAt < minGap) return;
     lastTabInfoAt = now;
 
     const info = {
@@ -690,21 +714,29 @@
       }
     });
 
+    let lastFsEl = null;
     function broadcastFullscreenOwnership() {
+      // Ownership only matters while in a room; disconnected pages stay silent.
+      if (!S.connected) return;
       const fs = document.fullscreenElement
               || document.webkitFullscreenElement
               || null;
       const fsIsIframe = fs && fs.tagName === "IFRAME";
-      // If an iframe is fullscreen, hand ownership to it; tell others to give up.
-      document.querySelectorAll("iframe").forEach(f => {
-        try {
-          f.contentWindow?.postMessage({
-            __duet_msg: "badge-owner",
-            value: fsIsIframe && f === fs
-          }, "*");
-        } catch {}
-      });
       const newOwnership = !fsIsIframe;
+      // Talk to iframes only while one is fullscreen (to reach late mounts)
+      // or when fullscreen/ownership actually changed.
+      if (fsIsIframe || fs !== lastFsEl || newOwnership !== frameOwnsBadge) {
+        // If an iframe is fullscreen, hand ownership to it; tell others to give up.
+        document.querySelectorAll("iframe").forEach(f => {
+          try {
+            f.contentWindow?.postMessage({
+              __duet_msg: "badge-owner",
+              value: fsIsIframe && f === fs
+            }, "*");
+          } catch {}
+        });
+      }
+      lastFsEl = fs;
       if (newOwnership !== frameOwnsBadge) {
         frameOwnsBadge = newOwnership;
         applyBadgeOwnership();
@@ -712,8 +744,9 @@
     }
     document.addEventListener("fullscreenchange",       broadcastFullscreenOwnership);
     document.addEventListener("webkitfullscreenchange", broadcastFullscreenOwnership);
-    // Re-broadcast every few seconds to handle iframes that mounted late.
-    setInterval(broadcastFullscreenOwnership, 3000);
+    // Only the connected fullscreen case needs a periodic re-broadcast, to
+    // catch an iframe that mounted late; disconnected pages post nothing.
+    fsPollTimer = setInterval(() => { if (S.connected && extAlive()) broadcastFullscreenOwnership(); }, 3000);
   } else {
     // Iframe: listen for ownership grants AND forwarded flashes from top.
     window.addEventListener("message", (e) => {
@@ -1160,14 +1193,12 @@
       align-items: center; justify-content: center;
       place-items: center;
       pointer-events: auto;
-      background: var(--surface);
+      background: rgba(18, 16, 26, 0.92);
       border: 1px solid var(--border-strong);
       border-radius: 50%;
       cursor: pointer; touch-action: none; user-select: none;
       box-shadow: var(--cast), var(--emboss-rim-soft), var(--emboss-base-soft);
       transition: transform 0.2s var(--ease-out), box-shadow 0.25s ease, border-color 0.2s ease;
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
     }
     .puck.is-visible { display: flex; }
     .puck:hover {
@@ -1306,8 +1337,7 @@
     .bubble-inner {
       display: inline-flex; align-items: baseline; gap: 0.6em;
       padding: 4px 12px;
-      background: rgba(0,0,0,0.42);
-      backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+      background: rgba(0,0,0,0.68);
       border-radius: 6px;
       pointer-events: auto;
     }
