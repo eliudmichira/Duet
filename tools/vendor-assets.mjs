@@ -6,7 +6,8 @@
 //   extension/vendor/twemoji/<cp>.svg    — only the emoji Duet's UI uses
 //   extension/vendor/twemoji-set.js      — which emoji are bundled
 //   extension/vendor/fonts/, docs/fonts/ — Allo (UI typeface) + its OFL licence
-//   extension/vendor/CREDITS.txt         — attribution (CC BY 4.0 artwork, OFL font)
+//   extension/vendor/fonts/              — Instrument Serif + JetBrains Mono (OFL)
+//   extension/vendor/CREDITS.txt         — attribution (CC BY 4.0 artwork, OFL fonts)
 //
 // Usage:  cd tools && npm install && npm run vendor-assets
 //
@@ -109,6 +110,30 @@ mkdirSync(SITE_FONTS, { recursive: true });
 copyFileSync(join(alloDir, "fonts", "webfonts", "AlloVariableFriendly.woff2"), join(SITE_FONTS, "AlloVariableFriendly.woff2"));
 copyFileSync(join(alloDir, "LICENSE.txt"), join(SITE_FONTS, "Allo-LICENSE.txt"));
 
+// ── Instrument Serif + JetBrains Mono ───────────────────────
+// The popup's serif and mono faces, bundled so the extension page makes no
+// third-party font request. Latin + latin-ext woff2 only.
+const FONTS = [
+  ["@fontsource/instrument-serif", "instrument-serif", [["latin", "400", "normal"], ["latin-ext", "400", "normal"], ["latin", "400", "italic"], ["latin-ext", "400", "italic"]]],
+  ["@fontsource/jetbrains-mono", "jetbrains-mono", [["latin", "500", "normal"], ["latin-ext", "500", "normal"], ["latin", "700", "normal"], ["latin-ext", "700", "normal"]]]
+];
+const fontPkgs = {
+  "@fontsource/instrument-serif": ["Instrument Serif", "instrument-serif"],
+  "@fontsource/jetbrains-mono": ["JetBrains Mono", "jetbrains-mono"]
+};
+for (const [pkg, prefix, cuts] of FONTS) {
+  const dir = dirname(require.resolve(`${pkg}/package.json`));
+  const version = JSON.parse(readFileSync(join(dir, "package.json"), "utf8")).version;
+  for (const [subset, weight, style] of cuts) {
+    copyFileSync(
+      join(dir, "files", `${prefix}-${subset}-${weight}-${style}.woff2`),
+      join(OUT, "fonts", `${prefix}-${subset}-${weight}-${style}.woff2`)
+    );
+  }
+  copyFileSync(join(dir, "LICENSE"), join(OUT, "fonts", `${fontPkgs[pkg][0].replace(/ /g, "")}-LICENSE.txt`));
+}
+const fontVersions = Object.fromEntries(FONTS.map(([pkg]) => [pkg, JSON.parse(readFileSync(join(dirname(require.resolve(`${pkg}/package.json`)), "package.json"), "utf8")).version]));
+
 writeFileSync(join(OUT, "CREDITS.txt"),
 `Third-party artwork bundled with Duet
 =====================================
@@ -128,6 +153,16 @@ Typeface (vendor/fonts/)
   derived from Inter by Rasmus Andersson and The Inter Project Authors.
   Licensed under the SIL Open Font License 1.1 — full text in
   vendor/fonts/Allo-LICENSE.txt. Packaged via allo-font ${alloVersion} (npm).
+
+  Instrument Serif v5 (popup display serif) — Copyright 2022 The Instrument
+  Serif Project Authors (https://github.com/Instrument/instrument-serif).
+  Licensed under the SIL Open Font License 1.1 — full text in
+  vendor/fonts/InstrumentSerif-LICENSE.txt. Packaged via @fontsource/instrument-serif ${fontVersions["@fontsource/instrument-serif"]} (npm).
+
+  JetBrains Mono (popup code/clock face) — Copyright 2020 The JetBrains Mono
+  Project Authors (https://github.com/JetBrains/JetBrainsMono).
+  Licensed under the SIL Open Font License 1.1 — full text in
+  vendor/fonts/JetBrainsMono-LICENSE.txt. Packaged via @fontsource/jetbrains-mono ${fontVersions["@fontsource/jetbrains-mono"]} (npm).
 `);
 
 console.log(`avatars: ${AVATARS.length}, twemoji: ${uniq.length} files, Allo ${alloVersion}` +
