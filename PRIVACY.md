@@ -1,6 +1,6 @@
 # Duet — Privacy Policy
 
-_Last updated: 2026-05-11_
+_Last updated: 2026-12-22_
 
 Duet is a browser extension that synchronizes play, pause, and seek events
 for two people watching the same video. This document describes exactly
@@ -13,9 +13,10 @@ what data the extension touches, where it goes, and how long it lives.
 - That data is the minimum needed for sync: the URL and title of the page
   you're on, the current playback timestamp, your chosen display name, and
   any reactions or short messages you send to your partner.
-- Rooms auto-expire after 7 days of inactivity (90 days for a room you've
-  saved with a partner). The database isn't logged,
-  exported, analyzed, or shared with any third party.
+- Unsaved rooms are deleted when the last partner leaves; saved rooms keep
+  only playback position, watch-time counter, and a `paired` flag (never
+  names or messages). The database isn't logged, exported, analyzed, or
+  shared with any third party.
 - There are no analytics SDKs, no advertising SDKs, and no telemetry.
 
 ## What gets transmitted, and when
@@ -52,12 +53,14 @@ Within the database, all data lives under the room code. Lifetime:
 - **Reactions and chat messages** are deleted automatically about 6
   seconds after they're sent.
 - **Room state** (last-known playback position, partner metadata) is
-  retained while at least one partner is active. A scheduled cleanup job
-  deletes rooms that have been idle for 7 days, along with any associated
-  presence records. A room two people have met in is saved so you can
-  come back to the same code; it keeps its playback position, shared
-  watch-time counter and a `paired` flag (never names or messages, which
-  are removed when you leave) and is deleted after 90 idle days.
+  retained while at least one partner is active. For unsaved rooms, the
+  entire room record is removed when the last partner leaves. A room two
+  people have met in is saved so you can come back to the same code; it
+  keeps only its playback position, shared watch-time counter, and a
+  `paired` flag (never names or messages, which are removed when you
+  leave). The repository also includes a scheduled cleanup function (7 idle
+  days for unsaved rooms, 90 idle days for saved rooms) for deployments
+  with Cloud Functions enabled.
 - **Ready checks** ("Both ready?") are a short-lived record of who
   pressed ready; removed a few seconds after the countdown or when
   cancelled.
@@ -117,6 +120,23 @@ the extension.
   extension, so pages you watch on make no requests to emoji or avatar
   servers on Duet's behalf.
 
+## Limited Use
+
+Duet's use of information received from the browser and from Google APIs will
+adhere to the Chrome Web Store User Data Policy, including the Limited Use
+requirements.
+
+- Data is used solely to provide and maintain Duet's single purpose:
+  synchronizing video playback and brief reactions/messages between two
+  partners in a room.
+- Data is never sold, used for personalized advertising, transferred to data
+  brokers, or used for credit-worthiness or lending purposes.
+- Data is not transferred to third parties except to Google Firebase to
+  deliver room events in real time, or when required to comply with
+  applicable law or protect against abuse.
+- Humans do not read user data except with explicit user consent, for
+  security purposes, or to comply with applicable law.
+
 ## Children
 
 Duet is not directed at children under 13 and does not knowingly collect
@@ -131,4 +151,4 @@ release of the extension and be visible in the GitHub repository. The
 ## Contact
 
 For questions about this policy, open an issue on the Duet GitHub
-repository.
+repository: <https://github.com/eliudmichira/Duet>.

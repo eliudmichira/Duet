@@ -482,7 +482,7 @@
 
   <div class="hero-block">
     <h1>Privacy <em>Policy</em></h1>
-    <p>Last updated: May 11, 2026</p>
+    <p>Last updated: December 22, 2026</p>
   </div>
 
   <div class="callout">
@@ -495,7 +495,7 @@
       <ul>
         <li>Duet sends a small amount of session data through a developer-managed Firebase Realtime Database <strong>only when you are inside a room</strong>.</li>
         <li>That data is the minimum needed for sync: the URL and title of the page you're on, the current playback timestamp, your chosen display name, and any reactions or short messages you send to your partner.</li>
-        <li>Rooms auto-expire after <strong>7 days of inactivity</strong> (90 days for a room you've saved with a partner). The database isn't logged, exported, analyzed, or shared with any third party.</li>
+        <li>Unsaved rooms are deleted when the last partner leaves; saved rooms keep only playback position, watch-time counter, and a <code>paired</code> flag (never names or messages). The database isn't logged, exported, analyzed, or shared with any third party.</li>
         <li>There are <strong>no analytics SDKs, no advertising SDKs, and no telemetry</strong>.</li>
       </ul>
     </div>
@@ -556,7 +556,7 @@
       <ul>
         <li><strong>Presence records</strong> — deleted automatically when you close the tab or disconnect, typically within 60 seconds.</li>
         <li><strong>Reactions and chat messages</strong> — deleted automatically about 6 seconds after they're sent.</li>
-        <li><strong>Room state</strong> — retained while at least one partner is active. A scheduled cleanup job deletes rooms idle for 7 days, along with any associated presence records. A room two people have met in is saved so you can come back to the same code; it keeps its playback position, shared watch-time counter and a <code>paired</code> flag (never names or messages, which are removed when you leave) and is deleted after 90 idle days.</li>
+        <li><strong>Room state</strong> — retained while at least one partner is active. For unsaved rooms, the entire room record is removed when the last partner leaves. A room two people have met in is saved so you can come back to the same code; it keeps only its playback position, shared watch-time counter, and a <code>paired</code> flag (never names or messages, which are removed when you leave). The repository also includes a scheduled cleanup function (7 idle days for unsaved rooms, 90 idle days for saved rooms) for deployments with Cloud Functions enabled.</li>
         <li><strong>Ready checks</strong> ("Both ready?") — a short-lived record of who pressed ready, removed a few seconds after the countdown or when cancelled.</li>
       </ul>
     </div>
@@ -618,6 +618,19 @@
   </section>
 
   <section>
+    <h2>Limited Use</h2>
+    <div class="card">
+      <p>Duet's use of information received from the browser and from Google APIs will adhere to the <a href="https://developer.chrome.com/docs/webstore/program-policies/limited-use" target="_blank" rel="noopener">Chrome Web Store User Data Policy</a>, including the Limited Use requirements.</p>
+      <ul>
+        <li>Data is used solely to provide and maintain Duet's single purpose: synchronizing video playback and brief reactions/messages between two partners in a room.</li>
+        <li>Data is never sold, used for personalized advertising, transferred to data brokers, or used for credit-worthiness or lending purposes.</li>
+        <li>Data is not transferred to third parties except to Google Firebase to deliver room events in real time, or when required to comply with applicable law or protect against abuse.</li>
+        <li>Humans do not read user data except with explicit user consent, for security purposes, or to comply with applicable law.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section>
     <h2>Children</h2>
     <p>Duet is not directed at children under 13 and does not knowingly collect data from them.</p>
   </section>
@@ -629,14 +642,14 @@
 
   <section>
     <h2>Contact</h2>
-    <p>For questions about this policy, open an issue on the <a href="https://github.com/eliudmichira/DuetWatch" target="_blank" rel="noopener">Duet GitHub repository</a>.</p>
+    <p>For questions about this policy, open an issue on the <a href="https://github.com/eliudmichira/Duet" target="_blank" rel="noopener">Duet GitHub repository</a>.</p>
   </section>
 
 </div>
 
 <footer>
   <span>watch together</span> &nbsp;·&nbsp; © 2026 Duet &nbsp;·&nbsp;
-  <a href="https://github.com/eliudmichira/DuetWatch" target="_blank" rel="noopener">GitHub</a>
+  <a href="https://github.com/eliudmichira/Duet" target="_blank" rel="noopener">GitHub</a>
 </footer>
 
 </body>

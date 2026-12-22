@@ -37,7 +37,7 @@ No accounts, no logins, no setup beyond installing the extension.
 - Works on YouTube, Vimeo, and any site with an HTML5 `<video>` element
 
 **Privacy**
-No analytics, no ad SDKs, no accounts. Sync traffic goes through one hosted database and only while you're in a room. Messages are deleted within seconds. Idle rooms are deleted after 7 days (90 for a saved room). Full privacy policy: https://pausepal-a4d71.web.app/privacy
+No analytics, no ad SDKs, no accounts. Sync traffic goes through one hosted database and only while you're in a room. Messages are deleted within seconds; names and page info are removed when you leave. Full privacy policy: https://pausepal-a4d71.web.app/privacy
 
 **Limits**
 - Strictly 2 people per room.
@@ -84,7 +84,7 @@ Tick these in the dashboard's "Privacy practices" tab:
 - ☑ User communications (chat messages and reactions typed into Duet, delivered only to the partner)
 
 For each, the disclosure should say:
-> Transmitted only while the user is actively inside a sync room, only to a developer-managed Firebase Realtime Database, and only for the purpose of delivering sync events to the user's partner. Not sold, not transferred to any third party, not analyzed or retained by the extension developer. Messages are deleted about 6 seconds after delivery; names and page info are removed when the user leaves; idle rooms are deleted after 7 days (90 days for a room saved by its two members).
+> Transmitted only while the user is actively inside a sync room, only to a developer-managed Firebase Realtime Database, and only for the purpose of delivering sync events to the user's partner. Not sold, not transferred to any third party, not analyzed or retained by the extension developer. Messages are deleted about 6 seconds after delivery; names and page info are removed when the user leaves; unsaved rooms are removed when the last partner leaves (saved rooms keep only playback position, watch-time counter, and a `paired` flag).
 
 ---
 

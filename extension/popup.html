@@ -668,6 +668,19 @@
       font-size: 11px;
       color: var(--muted-2);
     }
+    .privacy-note {
+      margin-top: 6px;
+      text-align: center;
+      font-size: 10.5px;
+      line-height: 1.35;
+      color: var(--muted);
+    }
+    .privacy-note a {
+      color: var(--muted);
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+    .privacy-note a:hover { color: var(--text); }
 
     /* ── Divider ────────────────────────────────────── */
     .divider {
@@ -1806,6 +1819,7 @@
         <div class="msg" id="main-msg" role="status" aria-live="polite"></div>
 
         <p class="invite-hint">Got an invite link? Just open it — no code needed.</p>
+        <p class="privacy-note">Partner sees this video's URL &amp; title in a room · <a href="https://pausepal-a4d71.web.app/privacy" target="_blank" rel="noopener">Privacy</a></p>
       </div>
 
       <div class="footer" id="footer">made for the <span>two of you</span></div>
