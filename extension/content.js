@@ -26,6 +26,7 @@
     // Connection
     connected: false,
     reconnecting: false,
+    connStatus: null,
     peerCount: 0,
     lastPingMs: null,
     // Sync
@@ -2113,6 +2114,11 @@
 
   // good | warn | bad | idle — drives the dot colour and the cast-shadow echo.
   function badgeHealth() {
+    if (S.connStatus && S.connStatus.code !== "ok") {
+      if (S.connStatus.severity === "err") return "bad";
+      if (S.connStatus.severity === "warn") return "warn";
+      return "idle";
+    }
     if (S.reconnecting) return "bad";
     if (!S.connected || S.peerCount < 2) return "idle";
     switch (S.driftStatus) {
@@ -2146,8 +2152,15 @@
     // carries the full sentence.
     const who = S.partnerName || "your partner";   // mid-sentence
     const Who = S.partnerName || "Your partner";   // sentence start
-    if (S.reconnecting)   return { face: false, emoji: "⏳", text: "reconnecting…", title: "Connection lost — trying to reconnect" };
-    if (S.peerCount < 2) return { face: false, emoji: "👋", text: "waiting…", title: "Waiting for your partner to join" };
+    // Use the background's unified status first so badge and popup agree.
+    if (S.connStatus && S.connStatus.code !== "ok" && S.connStatus.label) {
+      const emoji = S.connStatus.code === "offline" ? "⏳"
+        : S.connStatus.code === "self_silent" ? "🔄"
+        : S.connStatus.code === "partner_stale" ? "⚠️" : "👋";
+      return { face: S.connStatus.code === "partner_stale", emoji, text: S.connStatus.label, title: S.connStatus.detail || S.connStatus.label };
+    }
+    if (S.reconnecting)   return { face: false, emoji: "⏳", text: "Reconnecting…", title: "Connection lost — trying to reconnect" };
+    if (S.peerCount < 2) return { face: false, emoji: "👋", text: "Waiting for partner", title: "Waiting for your partner to join" };
     if (S.partnerTyping)  return { face: true, typing: true, text: "typing…", title: `${Who} is typing` };
     const d = S.driftSeconds;
     const gap = typeof d === "number" && Math.abs(d) >= 0.1
@@ -2159,7 +2172,7 @@
       case "warning":
       case "out_of_sync": return { face: true, ...(gap || { text: "out of sync", title: `Out of sync with ${who}` }) };
       case "mismatch":    return { face: true, text: "other video", title: `${Who} is watching something else` };
-      default:            return { face: true, text: "no video", title: `${Who} is here — waiting for a video` };
+      default:            return { face: true, text: "waiting…", title: `${Who} is here — waiting for sync data` };
     }
   }
 
@@ -2469,7 +2482,8 @@
       const prevPeerCount = S.peerCount;
       const nextConnected = !!message.connected;
       const nextPeerCount = message.peerCount || 0;
-      setState({ connected: nextConnected, peerCount: nextPeerCount, reconnecting: !!message.reconnecting });
+      const connPatch = message.connStatus !== undefined ? { connStatus: message.connStatus } : {};
+      setState({ connected: nextConnected, peerCount: nextPeerCount, reconnecting: !!message.reconnecting, ...connPatch });
       if (nextConnected && !wasConnected) {
         logSyncEvent("CONNECT", {});
         startTabInfoTimer();
@@ -2495,7 +2509,8 @@
         }
       }
     } else if (message.type === "RECONNECT_STATUS") {
-      setState({ reconnecting: !!message.reconnecting });
+      const connPatch = message.connStatus !== undefined ? { connStatus: message.connStatus } : {};
+      setState({ reconnecting: !!message.reconnecting, ...connPatch });
     } else if (message.type === "REQUEST_TAB_INFO") {
       sendTabInfo(true);
     } else if (message.type === "SHOW_REACTION") {
@@ -2518,6 +2533,7 @@
         patch.partnerEmoji = "";
       }
       if (typeof message.ping === "number") patch.lastPingMs = message.ping;
+      if (message.connStatus !== undefined) patch.connStatus = message.connStatus;
       patch.bothPaused = !!(message.mine?.paused && message.partner?.paused);
       // Compute drift status
       const hasLiveData = (m) =>
@@ -2677,7 +2693,7 @@
       if (!data?.currentRoom) return;
       safeSend({ type: "GET_STATUS" }).then((status) => {
         if (status?.currentRoom) {
-          setState({ connected: true, peerCount: status.peerCount || 1, reconnecting: !!status.reconnecting });
+          setState({ connected: true, peerCount: status.peerCount || 1, reconnecting: !!status.reconnecting, connStatus: status.connStatus || null });
           if (typeof status.ping === "number") setState({ lastPingMs: status.ping });
           startTabInfoTimer();
           sendTabInfo();

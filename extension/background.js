@@ -148,8 +148,57 @@ function clearReconnectTimer() {
   if (connLostTimer) { clearTimeout(connLostTimer); connLostTimer = null; }
 }
 function broadcastReconnectState() {
-  chrome.runtime.sendMessage({ type: "POPUP_RECONNECT", reconnecting, room: currentRoom }).catch(() => {});
-  broadcastToVideoTabs({ type: "RECONNECT_STATUS", reconnecting });
+  const connStatus = computeConnectionStatus();
+  chrome.runtime.sendMessage({ type: "POPUP_RECONNECT", reconnecting, room: currentRoom, connStatus }).catch(() => {});
+  broadcastToVideoTabs({ type: "RECONNECT_STATUS", reconnecting, connStatus });
+}
+// Single source of truth for connection health across both popup and badge.
+// Checked in strict priority order so the two screens never disagree:
+//   1. You're offline  -> "Reconnecting…" (+ blocked hint only if never connected)
+//   2. Your tab silent -> "Refresh your video tab"
+//   3. Alone           -> "Waiting for <name>"
+//   4. Partner stale   -> "Not hearing from <name>"
+//   5. Otherwise       -> "ok" (show live sync state)
+function computeConnectionStatus(peerCountOverride) {
+  const peers = typeof peerCountOverride === "number" ? peerCountOverride : lastPeerCount;
+  const who = (typeof partnerMeta?.name === "string" && partnerMeta.name.trim()) ? partnerMeta.name.trim() : "partner";
+  if (reconnecting) {
+    return {
+      code: "offline",
+      severity: "err",
+      label: "Reconnecting…",
+      detail: hasConnectedOnce
+        ? "Connection lost — trying to reconnect…"
+        : "Can't reach Duet's sync server — your network may be blocking WebSockets. Try another network or mobile data."
+    };
+  }
+  const selfSilent = primaryTabId == null || !lastTabInfoTime || (Date.now() - lastTabInfoTime) > 15000;
+  if (selfSilent) {
+    return {
+      code: "self_silent",
+      severity: "warn",
+      label: "Refresh your video tab",
+      detail: "Your video tab isn't reporting yet — open a video or refresh it."
+    };
+  }
+  if (peers < 2) {
+    return {
+      code: "alone",
+      severity: "idle",
+      label: `Waiting for ${who}`,
+      detail: `Waiting for ${who} to join…`
+    };
+  }
+  const partnerFresh = partnerMeta && typeof partnerMeta.lastSeen === "number" && (serverNow() - partnerMeta.lastSeen) <= 15000;
+  if (!partnerFresh) {
+    return {
+      code: "partner_stale",
+      severity: "warn",
+      label: `Not hearing from ${who}`,
+      detail: `No recent updates from ${who} — they may be offline or need to refresh.`
+    };
+  }
+  return { code: "ok", severity: "ok", label: null, detail: null };
 }
 async function resyncAfterReconnect() {
   if (!currentRoom || !myUserId || !db) return;
@@ -1153,13 +1202,15 @@ function broadcastToVideoTabs(message) {
   });
 }
 function broadcastConnection(connected, peerCount) {
-  broadcastToVideoTabs({ type: "CONNECTION_STATUS", connected, peerCount, room: currentRoom, reconnecting });
-  chrome.runtime.sendMessage({ type: "POPUP_PEER_COUNT", peerCount, reconnecting }).catch(() => {});
+  const connStatus = connected ? computeConnectionStatus(peerCount) : null;
+  broadcastToVideoTabs({ type: "CONNECTION_STATUS", connected, peerCount, room: currentRoom, reconnecting, connStatus });
+  chrome.runtime.sendMessage({ type: "POPUP_PEER_COUNT", peerCount, reconnecting, connStatus }).catch(() => {});
 }
 function broadcastPartnerMeta() {
-  chrome.runtime.sendMessage({ type: "POPUP_PARTNER_META", partner: partnerMeta, mine: myLastTabInfo }).catch(() => {});
+  const connStatus = currentRoom ? computeConnectionStatus() : null;
+  chrome.runtime.sendMessage({ type: "POPUP_PARTNER_META", partner: partnerMeta, mine: myLastTabInfo, connStatus }).catch(() => {});
   // Send status down to content scripts so the in-video badge knows the actual drift
-  broadcastToVideoTabs({ type: "SYNC_STATUS", partner: partnerMeta, mine: myLastTabInfo, serverNow: serverNow(), ping: lastPingMs });
+  broadcastToVideoTabs({ type: "SYNC_STATUS", partner: partnerMeta, mine: myLastTabInfo, serverNow: serverNow(), ping: lastPingMs, connStatus });
 }
 
 // ── Open partner's URL ──────────────────────────────────────
@@ -1649,6 +1700,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
             currentRoom, myUserId,
             connected: !!currentRoom,
             reconnecting,
+            connStatus: currentRoom ? computeConnectionStatus(peerCount) : null,
             peerCount,
             partner: partnerMeta,
             mine: myLastTabInfo,
@@ -1808,5 +1860,6 @@ chrome.tabs.onRemoved.addListener((tabId) => {
   if (tabId === primaryTabId) {
     setPrimary(null);
     lastTabInfoTime = 0;
+    if (currentRoom) broadcastPartnerMeta();
   }
 });

@@ -705,17 +705,37 @@ function renderDiag(d) {
   const link = $("trouble-link");
   pill.classList.remove("warn", "err");
   link.classList.remove("warn", "err");
-  if (errFresh) {
+  // Prefer the background's unified connStatus so popup and badge always agree.
+  const cs = lastConnStatus;
+  if (cs && cs.code === "offline") {
+    pill.classList.add("err");
+    label.textContent = "Diagnostics · offline";
+    link.classList.add("err");
+    $("trouble-text").textContent = cs.label || "Reconnecting…";
+  } else if (errFresh) {
     pill.classList.add("err");
     label.textContent = "Diagnostics · error";
     link.classList.add("err");
     $("trouble-text").textContent = "Sync problem — see details";
+  } else if (cs && cs.code === "self_silent") {
+    pill.classList.add("warn");
+    label.textContent = "Diagnostics · tab silent";
+    link.classList.add("warn");
+    $("trouble-text").textContent = cs.label || "Refresh your video tab";
+  } else if (cs && cs.code === "partner_stale") {
+    pill.classList.add("warn");
+    label.textContent = "Diagnostics · partner stale";
+    link.classList.add("warn");
+    $("trouble-text").textContent = cs.label || "Not hearing from partner";
+  } else if (cs && cs.code === "alone") {
+    label.textContent = "Diagnostics · waiting";
+    $("trouble-text").textContent = cs.label || "Waiting for partner";
   } else if (partnerStale) {
     pill.classList.add("warn");
     label.textContent = "Diagnostics · partner stale";
     link.classList.add("warn");
     const who = (lastPartnerName() || "Your partner");
-    $("trouble-text").textContent = `${who}'s video tab isn't reporting — ask them to refresh it`;
+    $("trouble-text").textContent = `Not hearing from ${who}`;
   } else {
     label.textContent = "Diagnostics · healthy";
     $("trouble-text").textContent = "Having trouble?";
@@ -787,31 +807,54 @@ function fmtTime(sec) {
   return h > 0 ? `${h}:${pad(m)}:${pad(s)}` : `${m}:${pad(s)}`;
 }
 
+let lastConnStatus = null;
+
+function applyConnStatus(cs) {
+  if (cs !== undefined) lastConnStatus = cs;
+  if (!currentRoomCode) return;
+  const pill = $("status-dot");
+  const text = $("status-text");
+  if (lastConnStatus && lastConnStatus.code === "offline") {
+    pill.classList.remove("connected");
+    text.textContent = lastConnStatus.label || "Reconnecting…";
+  } else {
+    pill.classList.add("connected");
+    text.textContent = `Live · Room ${currentRoomCode}`;
+  }
+}
+
 function renderReconnectState(isReconnecting) {
   if (!currentRoomCode) return;
   if (isReconnecting) {
-    $("status-dot").classList.remove("connected");
-    $("status-text").textContent = "Reconnecting…";
-  } else {
-    $("status-dot").classList.add("connected");
-    $("status-text").textContent = `Live · Room ${currentRoomCode}`;
+    lastConnStatus = { code: "offline", severity: "err", label: "Reconnecting…", detail: "Connection lost — trying to reconnect…" };
+  } else if (lastConnStatus?.code === "offline") {
+    lastConnStatus = null;
   }
+  applyConnStatus();
 }
 
 // ── Live updates from background ───────────────────────────
 chrome.runtime.onMessage.addListener((msg) => {
   if (msg.type === "POPUP_PEER_COUNT") {
     if (currentRoomCode) {
+      if (msg.connStatus !== undefined) applyConnStatus(msg.connStatus);
       updatePeerHint(msg.peerCount);
       if (typeof msg.reconnecting === "boolean") renderReconnectState(msg.reconnecting);
+      if (lastDiag) renderDiag(lastDiag);
     }
   } else if (msg.type === "POPUP_RECONNECT") {
-    if (currentRoomCode) renderReconnectState(!!msg.reconnecting);
+    if (currentRoomCode) {
+      if (msg.connStatus !== undefined) applyConnStatus(msg.connStatus);
+      else renderReconnectState(!!msg.reconnecting);
+      if (lastDiag) renderDiag(lastDiag);
+    }
   } else if (msg.type === "POPUP_PARTNER_META") {
     const prevName = partnerMeta?.name;
     partnerMeta = msg.partner;
     myMeta = msg.mine;
+    if (msg.connStatus !== undefined) applyConnStatus(msg.connStatus);
     renderPartnerCard();
+    if (lastDiag) renderDiag(lastDiag);
     if (partnerMeta?.name !== prevName) renderStory();
   } else if (msg.type === "POPUP_READY") {
     readyInfo = msg.ready || { phase: "none" };
@@ -1241,7 +1284,8 @@ $("emoji-search")?.addEventListener("input", (e) => {
     const status = await chrome.runtime.sendMessage({ type: "GET_STATUS" });
     if (status?.currentRoom) {
       setConnectedState(status.currentRoom, status.peerCount || 1);
-      if (status.reconnecting) renderReconnectState(true);
+      if (status.connStatus) applyConnStatus(status.connStatus);
+      else if (status.reconnecting) renderReconnectState(true);
       partnerMeta = status.partner;
       myMeta = status.mine;
       togetherInfo = status.together || { since: null, total: 0 };
@@ -1270,7 +1314,8 @@ $("emoji-search")?.addEventListener("input", (e) => {
         // Keep the server-clock offset fresh so freshness checks don't drift
         // when the user's local clock isn't ticking exactly with the server.
         if (typeof s.serverNow === "number") serverClockOffset = s.serverNow - Date.now();
-        if (typeof s.reconnecting === "boolean") renderReconnectState(s.reconnecting);
+        if (s.connStatus !== undefined) applyConnStatus(s.connStatus);
+        else if (typeof s.reconnecting === "boolean") renderReconnectState(s.reconnecting);
         if (s.diag) renderDiag(s.diag);
         renderPartnerCard();
       }
