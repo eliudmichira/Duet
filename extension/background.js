@@ -203,10 +203,13 @@ function computeConnectionStatus(peerCountOverride) {
 async function resyncAfterReconnect() {
   if (!currentRoom || !myUserId || !db) return;
   try {
-    presenceRef?.set({ joined: firebase.database.ServerValue.TIMESTAMP }).catch(() => {});
-    armDisconnectCleanup();
+    if (presenceRef) {
+      await presenceRef.set({ joined: firebase.database.ServerValue.TIMESTAMP }).catch(() => {});
+      armDisconnectCleanup();
+    }
   } catch {}
-  // Re-publish our current video tab metadata right away.
+  if (!currentRoom || !fbConnected) return;
+  // Re-publish our current video tab metadata right away (now that presence is registered).
   if (primaryTabId != null) {
     sendToAllFrames(primaryTabId, { type: "REQUEST_TAB_INFO" }).catch(() => {});
   }
@@ -771,7 +774,7 @@ function sanitizeMeta(info) {
 }
 
 async function pushTabInfo(info) {
-  if (!metaRef) return;
+  if (!metaRef || !fbConnected) return;
   // Stamp our display name and emoji so the partner can label our actions.
   let named = { ...info };
   if (myName) named.name = myName;
