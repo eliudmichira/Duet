@@ -638,6 +638,9 @@ function handlePeerCountChange(newCount) {
 // Returns { ok } or { error, code }. The caller decides whether to surface.
 async function pushSyncEvent(state, opts = {}) {
   if (!roomRef || !myUserId) return { error: "Not in a room." };
+  // Never queue play/pause/seek while known offline: Firebase would flush it
+  // late after reconnect and drag the partner backwards.
+  if (!fbConnected) return { error: "Reconnecting — action not sent.", code: "offline" };
   // Only include `force` when true — RTDB rules whitelist state keys; `force: false`
   // still counts as an extra key and rejects the whole write with $other: false.
   const payload = {
@@ -645,7 +648,7 @@ async function pushSyncEvent(state, opts = {}) {
     updatedBy: myUserId,
     serverTime: firebase.database.ServerValue.TIMESTAMP,
     // Client-estimated server time when the user actually acted; receivers on
-    // 1.3.3+ drop events that arrive > STALE_EVENT_MS late (offline queue).
+    // 1.3.3+ drop events that arrive > STALE_EVENT_MS late (weak/stalled link).
     actionTime: Math.round(serverNow())
   };
   if (opts.force) payload.force = true;
@@ -659,15 +662,17 @@ async function pushSyncEvent(state, opts = {}) {
   } catch (err) {
     const msg = err?.message || String(err);
     const denied = /PERMISSION_DENIED/i.test(msg);
-    if (denied && (payload.force || payload.actionTime)) {
+    // Never retry a stale write (e.g. a queued write rejected before presence
+    // re-registered on reconnect), and NEVER strip `actionTime` on retry — only
+    // `force` is safe to drop for old rules.
+    const isFresh = (serverNow() - payload.actionTime) < STALE_EVENT_MS;
+    if (denied && payload.force && isFresh) {
       delete payload.force;
-      delete payload.actionTime;
       try {
         await roomRef.child("state").set(payload);
         roomRef.child("lastTouch").set(firebase.database.ServerValue.TIMESTAMP).catch(() => {});
         recordOk("pushSyncEvent");
-        // Surface the rule-mismatch as a one-time hint, not an error
-        const hint = "Your Firebase rules don't allow `force` or `actionTime`. Sync still works, but update the rules for full protection.";
+        const hint = "Your Firebase rules don't allow `force`. Sync still works (via drift threshold), but update the rules for instant snaps.";
         if (!diag.ruleHints.includes(hint)) diag.ruleHints.push(hint);
         return { ok: true, degraded: "no-force-rule" };
       } catch (err2) {
