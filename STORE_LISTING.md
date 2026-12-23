@@ -37,7 +37,7 @@ No accounts, no logins, no setup beyond installing the extension.
 - Works on YouTube, Vimeo, and any site with an HTML5 `<video>` element
 
 **Privacy**
-No analytics, no ad SDKs, no accounts. Sync traffic goes through one hosted database and only while you're in a room. Messages are deleted within seconds; names and page info are removed when you leave. Full privacy policy: https://pausepal-a4d71.web.app/privacy
+No analytics, no ad SDKs, no accounts. Sync traffic goes through one hosted database and only while you're in a room. Messages are deleted within seconds; names and page info are removed when you leave; idle rooms are deleted after 7 days (90 for a saved room). Full privacy policy: https://pausepal-a4d71.web.app/privacy
 
 **Limits**
 - Strictly 2 people per room.
@@ -84,7 +84,7 @@ Tick these in the dashboard's "Privacy practices" tab:
 - ☑ User communications (chat messages and reactions typed into Duet, delivered only to the partner)
 
 For each, the disclosure should say:
-> Transmitted only while the user is actively inside a sync room, only to a developer-managed Firebase Realtime Database, and only for the purpose of delivering sync events to the user's partner. Not sold, not transferred to any third party, not analyzed or retained by the extension developer. Messages are deleted about 6 seconds after delivery; names and page info are removed when the user leaves; unsaved rooms are removed when the last partner leaves (saved rooms keep only playback position, watch-time counter, and a `paired` flag).
+> Transmitted only while the user is actively inside a sync room, only to a developer-managed Firebase Realtime Database, and only for the purpose of delivering sync events to the user's partner. Not sold, not transferred to any third party, not analyzed or retained by the extension developer. Messages are deleted about 6 seconds after delivery; names and page info are removed when the user leaves; idle rooms are automatically deleted by a daily cleanup job after 7 days (90 days for a saved room).
 
 ---
 
@@ -118,7 +118,7 @@ Re-deploy hosting after any privacy change so the live page matches the extensio
 - [ ] No leftover `console.log` calls in non-vendor code
 - [ ] `PRIVACY.md` hosted on a real public URL
 - [ ] **Deployed `firebase/database.rules.json`** to the production Firebase project (`firebase deploy --only database`)
-- [ ] **Deployed `firebase/functions/`** (the daily cleanup function) (`firebase deploy --only functions`)
+- [x] **Deployed `firebase/functions/`** (the daily cleanup function) (`firebase deploy --only functions`)
 - [ ] **Locked the Firebase API key** in Cloud Console → Credentials to `chrome-extension://<extension-id>/*` once the listing has a stable ID
 - [ ] **Billing alerts set** at 50/75/90/100/200% of $10/month in Cloud Console → Billing → Budgets
 - [ ] Tested create → join → play → pause → seek across two browsers / profiles

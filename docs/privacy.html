@@ -495,7 +495,7 @@
       <ul>
         <li>Duet sends a small amount of session data through a developer-managed Firebase Realtime Database <strong>only when you are inside a room</strong>.</li>
         <li>That data is the minimum needed for sync: the URL and title of the page you're on, the current playback timestamp, your chosen display name, and any reactions or short messages you send to your partner.</li>
-        <li>Unsaved rooms are deleted when the last partner leaves; saved rooms keep only playback position, watch-time counter, and a <code>paired</code> flag (never names or messages). The database isn't logged, exported, analyzed, or shared with any third party.</li>
+        <li>Unsaved rooms are deleted when the last partner leaves, or automatically after <strong>7 days of inactivity</strong>. Saved rooms keep only playback position, watch-time counter, and a <code>paired</code> flag (never names or messages) and are deleted after <strong>90 days of inactivity</strong>. The database isn't logged, exported, analyzed, or shared with any third party.</li>
         <li>There are <strong>no analytics SDKs, no advertising SDKs, and no telemetry</strong>.</li>
       </ul>
     </div>
@@ -556,7 +556,7 @@
       <ul>
         <li><strong>Presence records</strong> — deleted automatically when you close the tab or disconnect, typically within 60 seconds.</li>
         <li><strong>Reactions and chat messages</strong> — deleted automatically about 6 seconds after they're sent.</li>
-        <li><strong>Room state</strong> — retained while at least one partner is active. For unsaved rooms, the entire room record is removed when the last partner leaves. A room two people have met in is saved so you can come back to the same code; it keeps only its playback position, shared watch-time counter, and a <code>paired</code> flag (never names or messages, which are removed when you leave). The repository also includes a scheduled cleanup function (7 idle days for unsaved rooms, 90 idle days for saved rooms) for deployments with Cloud Functions enabled.</li>
+        <li><strong>Room state</strong> — retained while at least one partner is active. For unsaved rooms, the entire room record is removed when the last partner leaves. A room two people have met in is saved so you can come back to the same code; it keeps only its playback position, shared watch-time counter, and a <code>paired</code> flag (never names or messages, which are removed when you leave). A scheduled daily cleanup job deletes unsaved rooms idle for <strong>7 days</strong> and saved rooms idle for <strong>90 days</strong>.</li>
         <li><strong>Ready checks</strong> ("Both ready?") — a short-lived record of who pressed ready, removed a few seconds after the countdown or when cancelled.</li>
       </ul>
     </div>

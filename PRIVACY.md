@@ -13,10 +13,11 @@ what data the extension touches, where it goes, and how long it lives.
 - That data is the minimum needed for sync: the URL and title of the page
   you're on, the current playback timestamp, your chosen display name, and
   any reactions or short messages you send to your partner.
-- Unsaved rooms are deleted when the last partner leaves; saved rooms keep
-  only playback position, watch-time counter, and a `paired` flag (never
-  names or messages). The database isn't logged, exported, analyzed, or
-  shared with any third party.
+- Unsaved rooms are deleted when the last partner leaves, or automatically
+  after 7 days of inactivity. Saved rooms keep only playback position,
+  watch-time counter, and a `paired` flag (never names or messages) and are
+  deleted after 90 days of inactivity. The database isn't logged, exported,
+  analyzed, or shared with any third party.
 - There are no analytics SDKs, no advertising SDKs, and no telemetry.
 
 ## What gets transmitted, and when
@@ -58,9 +59,8 @@ Within the database, all data lives under the room code. Lifetime:
   people have met in is saved so you can come back to the same code; it
   keeps only its playback position, shared watch-time counter, and a
   `paired` flag (never names or messages, which are removed when you
-  leave). The repository also includes a scheduled cleanup function (7 idle
-  days for unsaved rooms, 90 idle days for saved rooms) for deployments
-  with Cloud Functions enabled.
+  leave). A scheduled daily cleanup job deletes unsaved rooms idle for
+  7 days and saved rooms idle for 90 days.
 - **Ready checks** ("Both ready?") are a short-lived record of who
   pressed ready; removed a few seconds after the countdown or when
   cancelled.
