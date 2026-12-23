@@ -787,10 +787,26 @@ function fmtTime(sec) {
   return h > 0 ? `${h}:${pad(m)}:${pad(s)}` : `${m}:${pad(s)}`;
 }
 
+function renderReconnectState(isReconnecting) {
+  if (!currentRoomCode) return;
+  if (isReconnecting) {
+    $("status-dot").classList.remove("connected");
+    $("status-text").textContent = "Reconnecting…";
+  } else {
+    $("status-dot").classList.add("connected");
+    $("status-text").textContent = `Live · Room ${currentRoomCode}`;
+  }
+}
+
 // ── Live updates from background ───────────────────────────
 chrome.runtime.onMessage.addListener((msg) => {
   if (msg.type === "POPUP_PEER_COUNT") {
-    if (currentRoomCode) updatePeerHint(msg.peerCount);
+    if (currentRoomCode) {
+      updatePeerHint(msg.peerCount);
+      if (typeof msg.reconnecting === "boolean") renderReconnectState(msg.reconnecting);
+    }
+  } else if (msg.type === "POPUP_RECONNECT") {
+    if (currentRoomCode) renderReconnectState(!!msg.reconnecting);
   } else if (msg.type === "POPUP_PARTNER_META") {
     const prevName = partnerMeta?.name;
     partnerMeta = msg.partner;
@@ -1225,6 +1241,7 @@ $("emoji-search")?.addEventListener("input", (e) => {
     const status = await chrome.runtime.sendMessage({ type: "GET_STATUS" });
     if (status?.currentRoom) {
       setConnectedState(status.currentRoom, status.peerCount || 1);
+      if (status.reconnecting) renderReconnectState(true);
       partnerMeta = status.partner;
       myMeta = status.mine;
       togetherInfo = status.together || { since: null, total: 0 };
@@ -1253,6 +1270,7 @@ $("emoji-search")?.addEventListener("input", (e) => {
         // Keep the server-clock offset fresh so freshness checks don't drift
         // when the user's local clock isn't ticking exactly with the server.
         if (typeof s.serverNow === "number") serverClockOffset = s.serverNow - Date.now();
+        if (typeof s.reconnecting === "boolean") renderReconnectState(s.reconnecting);
         if (s.diag) renderDiag(s.diag);
         renderPartnerCard();
       }

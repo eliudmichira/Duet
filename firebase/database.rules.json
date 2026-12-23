@@ -19,6 +19,7 @@
           "playbackRate": { ".validate": "newData.isNumber() && newData.val() > 0 && newData.val() < 16" },
           "updatedBy":    { ".validate": "newData.isString() && newData.val().length <= 32" },
           "serverTime":   { ".validate": "newData.isNumber() && (newData.val() === now || newData.val() === data.val())" },
+          "actionTime":   { ".validate": "newData.isNumber() && newData.val() > 0" },
           "force": {
             ".write": "root.child('rooms/' + $roomId + '/created').exists()",
             ".validate": "newData.isBoolean()"

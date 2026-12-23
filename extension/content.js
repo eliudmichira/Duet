@@ -25,6 +25,7 @@
   const S = {
     // Connection
     connected: false,
+    reconnecting: false,
     peerCount: 0,
     lastPingMs: null,
     // Sync
@@ -2112,6 +2113,7 @@
 
   // good | warn | bad | idle — drives the dot colour and the cast-shadow echo.
   function badgeHealth() {
+    if (S.reconnecting) return "bad";
     if (!S.connected || S.peerCount < 2) return "idle";
     switch (S.driftStatus) {
       case "sync":        return "good";
@@ -2144,6 +2146,7 @@
     // carries the full sentence.
     const who = S.partnerName || "your partner";   // mid-sentence
     const Who = S.partnerName || "Your partner";   // sentence start
+    if (S.reconnecting)   return { face: false, emoji: "⏳", text: "reconnecting…", title: "Connection lost — trying to reconnect" };
     if (S.peerCount < 2) return { face: false, emoji: "👋", text: "waiting…", title: "Waiting for your partner to join" };
     if (S.partnerTyping)  return { face: true, typing: true, text: "typing…", title: `${Who} is typing` };
     const d = S.driftSeconds;
@@ -2466,7 +2469,7 @@
       const prevPeerCount = S.peerCount;
       const nextConnected = !!message.connected;
       const nextPeerCount = message.peerCount || 0;
-      setState({ connected: nextConnected, peerCount: nextPeerCount });
+      setState({ connected: nextConnected, peerCount: nextPeerCount, reconnecting: !!message.reconnecting });
       if (nextConnected && !wasConnected) {
         logSyncEvent("CONNECT", {});
         startTabInfoTimer();
@@ -2491,6 +2494,10 @@
           showPresenceToast(`${S.partnerName || "Partner"} left the room`, "leave");
         }
       }
+    } else if (message.type === "RECONNECT_STATUS") {
+      setState({ reconnecting: !!message.reconnecting });
+    } else if (message.type === "REQUEST_TAB_INFO") {
+      sendTabInfo(true);
     } else if (message.type === "SHOW_REACTION") {
       // Sent to every frame; only the badge owner draws it.
       if (!frameOwnsBadge) return;
@@ -2670,7 +2677,7 @@
       if (!data?.currentRoom) return;
       safeSend({ type: "GET_STATUS" }).then((status) => {
         if (status?.currentRoom) {
-          setState({ connected: true, peerCount: status.peerCount || 1 });
+          setState({ connected: true, peerCount: status.peerCount || 1, reconnecting: !!status.reconnecting });
           if (typeof status.ping === "number") setState({ lastPingMs: status.ping });
           startTabInfoTimer();
           sendTabInfo();

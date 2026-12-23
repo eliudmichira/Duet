@@ -136,6 +136,45 @@ function explainFirebaseError(op, message) {
 //
 // Synchronous on purpose: no await between the `db` check and assignment,
 // so concurrent callers can't both run initializeApp().
+const STALE_EVENT_MS = 5000;      // drop remote sync events older than 5s (e.g. offline queue)
+const RECONNECT_DELAY_MS = 4000;  // wait 4s offline before showing "reconnecting…"
+let fbConnected = false;
+let hasConnectedOnce = false;
+let sawDisconnect = false;
+let reconnecting = false;
+let connLostTimer = null;
+
+function clearReconnectTimer() {
+  if (connLostTimer) { clearTimeout(connLostTimer); connLostTimer = null; }
+}
+function broadcastReconnectState() {
+  chrome.runtime.sendMessage({ type: "POPUP_RECONNECT", reconnecting, room: currentRoom }).catch(() => {});
+  broadcastToVideoTabs({ type: "RECONNECT_STATUS", reconnecting });
+}
+async function resyncAfterReconnect() {
+  if (!currentRoom || !myUserId || !db) return;
+  try {
+    presenceRef?.set({ joined: firebase.database.ServerValue.TIMESTAMP }).catch(() => {});
+    armDisconnectCleanup();
+  } catch {}
+  // Re-publish our current video tab metadata right away.
+  if (primaryTabId != null) {
+    sendToAllFrames(primaryTabId, { type: "REQUEST_TAB_INFO" }).catch(() => {});
+  }
+  // Give presence + partner meta a moment to settle, then reconcile position if
+  // our partner is still here and we're on the same video. Never overwrite them
+  // with a stale offline position; align *our* tab to the live partner.
+  await new Promise(r => setTimeout(r, 900));
+  if (!currentRoom || lastPeerCount < 2 || !partnerMeta) return;
+  if (myLastTabInfo?.url && partnerMeta.url && urlsMatch(myLastTabInfo.url, partnerMeta.url)) {
+    const partnerNow = projectedPartnerTime();
+    const located = await locateVideoTab().catch(() => null);
+    if (located && partnerNow !== null && Math.abs(located.hit.r.currentTime - partnerNow) > 1.5) {
+      await catchUpToPartner({ arrived: true }).catch(() => {});
+    }
+  }
+}
+
 function initFirebase() {
   if (!db) {
     const app = firebase.apps.length ? firebase.app() : firebase.initializeApp(FIREBASE_CONFIG);
@@ -143,12 +182,47 @@ function initFirebase() {
     db.ref(".info/serverTimeOffset").on("value", (snap) => {
       serverTimeOffset = snap.val() || 0;
     });
+    db.ref(".info/connected").on("value", (snap) => {
+      const online = snap.val() === true;
+      fbConnected = online;
+      if (online) {
+        clearReconnectTimer();
+        const shouldResync = !!(currentRoom && hasConnectedOnce && sawDisconnect);
+        hasConnectedOnce = true;
+        sawDisconnect = false;
+        if (reconnecting) {
+          reconnecting = false;
+          broadcastReconnectState();
+        }
+        if (shouldResync) {
+          dlog("[Duet] Reconnected — resyncing");
+          resyncAfterReconnect().catch(() => {});
+        }
+      } else {
+        if (!currentRoom) return;
+        sawDisconnect = true;
+        if (!connLostTimer && !reconnecting) {
+          connLostTimer = setTimeout(() => {
+            connLostTimer = null;
+            if (!fbConnected && currentRoom) {
+              reconnecting = true;
+              broadcastReconnectState();
+            }
+          }, RECONNECT_DELAY_MS);
+        }
+      }
+    });
   }
   db.goOnline();
   return db;
 }
 
 function disconnectFirebase() {
+  clearReconnectTimer();
+  reconnecting = false;
+  sawDisconnect = false;
+  hasConnectedOnce = false;
+  fbConnected = false;
   if (db) db.goOffline();
 }
 
@@ -425,6 +499,13 @@ function attachListeners(roomCode) {
   const stateHandler = stateRef.on("value", (snap) => {
     const state = snap.val();
     if (!state || state.updatedBy === myUserId) return;
+    // Ignore stale events that arrived late (e.g. from an offline queue) so
+    // they can't drag the partner backwards. 1.3.2 clients omit actionTime and
+    // pass straight through for backward compatibility.
+    if (typeof state.actionTime === "number" && (serverNow() - state.actionTime) > STALE_EVENT_MS) {
+      dlog("[Duet] Dropping stale REMOTE_SYNC", Math.round(serverNow() - state.actionTime) + "ms old");
+      return;
+    }
     broadcastToVideoTabs({ type: "REMOTE_SYNC", state, serverNow: serverNow() });
   });
   stateListenerOff = () => stateRef.off("value", stateHandler);
@@ -562,7 +643,10 @@ async function pushSyncEvent(state, opts = {}) {
   const payload = {
     ...state,
     updatedBy: myUserId,
-    serverTime: firebase.database.ServerValue.TIMESTAMP
+    serverTime: firebase.database.ServerValue.TIMESTAMP,
+    // Client-estimated server time when the user actually acted; receivers on
+    // 1.3.3+ drop events that arrive > STALE_EVENT_MS late (offline queue).
+    actionTime: Math.round(serverNow())
   };
   if (opts.force) payload.force = true;
   try {
@@ -575,14 +659,15 @@ async function pushSyncEvent(state, opts = {}) {
   } catch (err) {
     const msg = err?.message || String(err);
     const denied = /PERMISSION_DENIED/i.test(msg);
-    if (denied && payload.force) {
+    if (denied && (payload.force || payload.actionTime)) {
       delete payload.force;
+      delete payload.actionTime;
       try {
         await roomRef.child("state").set(payload);
         roomRef.child("lastTouch").set(firebase.database.ServerValue.TIMESTAMP).catch(() => {});
         recordOk("pushSyncEvent");
         // Surface the rule-mismatch as a one-time hint, not an error
-        const hint = "Your Firebase rules don't allow `force`. Sync still works (via drift threshold), but add the `force` rule from the README for instant snaps.";
+        const hint = "Your Firebase rules don't allow `force` or `actionTime`. Sync still works, but update the rules for full protection.";
         if (!diag.ruleHints.includes(hint)) diag.ruleHints.push(hint);
         return { ok: true, degraded: "no-force-rule" };
       } catch (err2) {
@@ -1063,8 +1148,8 @@ function broadcastToVideoTabs(message) {
   });
 }
 function broadcastConnection(connected, peerCount) {
-  broadcastToVideoTabs({ type: "CONNECTION_STATUS", connected, peerCount, room: currentRoom });
-  chrome.runtime.sendMessage({ type: "POPUP_PEER_COUNT", peerCount }).catch(() => {});
+  broadcastToVideoTabs({ type: "CONNECTION_STATUS", connected, peerCount, room: currentRoom, reconnecting });
+  chrome.runtime.sendMessage({ type: "POPUP_PEER_COUNT", peerCount, reconnecting }).catch(() => {});
 }
 function broadcastPartnerMeta() {
   chrome.runtime.sendMessage({ type: "POPUP_PARTNER_META", partner: partnerMeta, mine: myLastTabInfo }).catch(() => {});
@@ -1558,6 +1643,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
           sendResponse({
             currentRoom, myUserId,
             connected: !!currentRoom,
+            reconnecting,
             peerCount,
             partner: partnerMeta,
             mine: myLastTabInfo,
