@@ -1241,9 +1241,14 @@
       border-radius: 999px;
       transition: transform 0.18s ease, background 0.18s, box-shadow 0.2s;
     }
-    .reactions button.ptt-btn { display: inline-flex; align-items: center; justify-content: center; color: var(--peach); touch-action: none; }
-    .reactions button.ptt-btn svg { width: 16px; height: 16px; display: block; }
-    .reactions button.ptt-btn:hover { color: #fff; background: rgba(255,138,107,0.16); }
+    .reactions button.ptt-btn {
+      display: inline-flex; align-items: center; justify-content: center;
+      color: var(--peach); touch-action: none;
+      background: rgba(255,138,107,0.10);
+      border: 1px solid rgba(255,138,107,0.22);
+    }
+    .reactions button.ptt-btn svg { width: 16px; height: 16px; display: block; flex-shrink: 0; }
+    .reactions button.ptt-btn:hover { color: #fff; background: rgba(255,138,107,0.22); border-color: rgba(255,138,107,0.45); }
     .reactions button.ptt-btn.recording {
       background: linear-gradient(135deg, #ff5e73, #f43f5e);
       color: #fff;
@@ -1725,11 +1730,9 @@
             <button data-emoji="🔥" aria-label="Send fire reaction">🔥</button>
             <button id="open-emoji-picker-btn" title="More emojis" aria-label="Open full emoji picker">+</button>
             <button id="ptt-btn" class="ptt-btn" type="button" title="Hold to talk (max 10s)" aria-label="Hold to send a voice clip">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <rect x="9" y="2.5" width="6" height="11" rx="3"/>
-                <path d="M5.5 10.5a6.5 6.5 0 0 0 13 0"/>
-                <path d="M12 17v4"/>
-                <path d="M8.5 21h7"/>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M12 14a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v5a3 3 0 0 0 3 3Z"/>
+                <path d="M19 11a1 1 0 1 0-2 0 5 5 0 0 1-10 0 1 1 0 1 0-2 0 7 7 0 0 0 6 6.92V20H8a1 1 0 1 0 0 2h8a1 1 0 1 0 0-2h-3v-2.08A7 7 0 0 0 19 11Z"/>
               </svg>
             </button>
           </div>
