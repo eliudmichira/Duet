@@ -231,7 +231,7 @@
     .wrap {
       position: relative;
       z-index: 1;
-      padding: 18px 22px 16px;
+      padding: 15px 20px 14px;
     }
 
     /* ── Header ─────────────────────────────────────── */
@@ -239,7 +239,7 @@
       display: flex;
       align-items: center;
       gap: 11px;
-      margin-bottom: 16px;
+      margin-bottom: 12px;
     }
 
     /* Logo — full-spectrum conic ring with a tri-color pulsing halo */
@@ -344,7 +344,7 @@
       font-weight: 600;
       letter-spacing: 0.04em;
       color: var(--muted);
-      margin-bottom: 14px;
+      margin-bottom: 10px;
       box-shadow: var(--lift-small), var(--emboss-rim-soft), var(--emboss-base-soft);
     }
     .dot {
@@ -789,8 +789,8 @@
     /* "Our story" card — Recessed container (it holds content) with a rose
        wash; the heart keeps the old chip's rose echo. */
     .story {
-      margin-bottom: 12px;
-      padding: 10px 12px 10px 11px;
+      margin-bottom: 10px;
+      padding: 9px 12px 9px 11px;
       border-radius: var(--radius-sm);
       border: 1px solid rgba(244,114,182,0.20);
       background: linear-gradient(180deg, rgba(244,114,182,0.09) 0%, rgba(0,0,0,0.18) 100%);
@@ -817,8 +817,8 @@
       background: rgba(0,0,0,0.20);
       border: 1px solid var(--border);
       border-radius: var(--radius-sm);
-      padding: 12px 13px;
-      margin-bottom: 12px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
       animation: fadeIn 0.25s var(--ease-out) backwards;
       box-shadow: var(--recess);
     }
@@ -830,6 +830,7 @@
       font-size: 9.5px; font-weight: 700; letter-spacing: 0.14em;
       text-transform: uppercase; color: var(--muted-2);
       display: inline-flex; align-items: center; gap: 5px;
+      white-space: nowrap; flex-shrink: 0;
     }
     .partner-avatar {
       width: 16px; height: 16px; border-radius: 50%;
@@ -844,7 +845,8 @@
     .partner-host {
       font-size: 10px; font-weight: 600; color: var(--muted);
       font-family: 'JetBrains Mono', monospace;
-      max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+      flex: 1; min-width: 0; text-align: right;
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
     }
     .partner-title {
       font-size: 12.5px; font-weight: 600; color: var(--text);
@@ -1223,6 +1225,12 @@
     .btn-icon.success svg { color: var(--success); }
 
     /* Tray is a recessed surface; individual emoji are keys that emboss when pressed */
+    img.twemoji {
+      width: 1.15em; height: 1.15em;
+      vertical-align: -0.18em;
+      display: inline-block;
+      pointer-events: none;
+    }
     .reactions {
       flex: 1;
       display: flex; align-items: center; justify-content: space-around;
@@ -1235,12 +1243,15 @@
     }
     .reactions button {
       flex: 1;
+      display: inline-flex; align-items: center; justify-content: center;
       background: none; border: none; cursor: pointer;
       font-size: 16px;
-      padding: 5px 0;
-      border-radius: 999px;
+      height: 30px;
+      padding: 0;
+      border-radius: 8px;
       transition: transform 0.18s ease, background 0.18s, box-shadow 0.2s;
     }
+    .reactions button img.twemoji { width: 19px; height: 19px; vertical-align: 0; }
     .chat-emoji-btn {
       position: absolute; right: 26px; bottom: 7px;
       width: 24px; height: 24px; padding: 0;
@@ -1254,6 +1265,11 @@
     .chat-emoji-btn svg { width: 15px; height: 15px; display: block; }
     .chat-emoji-btn:hover { color: var(--peach); background: rgba(255,255,255,0.08); }
     .reactions button.ptt-btn {
+      flex: 0 0 34px;
+      height: 28px;
+      margin: 0 2px 0 3px;
+      align-self: center;
+      border-radius: 7px;
       display: inline-flex; align-items: center; justify-content: center;
       color: var(--peach); touch-action: none;
       background: rgba(255,138,107,0.10);
@@ -1446,6 +1462,7 @@
       aspect-ratio: 1;
       border-radius: 10px;
     }
+    .emoji-item img.twemoji { width: 24px; height: 24px; vertical-align: 0; }
     .emoji-item:hover { background: rgba(255,255,255,0.07); transform: scale(1.18); }
     .emoji-item:active { transform: scale(0.92); }
     .emoji-item.avatar-item {
@@ -1732,8 +1749,8 @@
           <button class="btn btn-primary btn-ready" id="ready-btn" type="button">Both ready? Count us in</button>
           <!-- One name per action: never a label that flips meaning. -->
           <div class="sync-pair" role="group" aria-label="Get back in sync">
-            <button class="btn-icon" id="sync-me-btn" type="button" title="Jump your video to where your partner is"><span>Go to partner</span></button>
-            <button class="btn-icon" id="bring-btn" type="button" title="Move your partner's video to where you are"><span>Bring partner here</span></button>
+            <button class="btn-icon" id="sync-me-btn" type="button" title="Jump your video to where your partner is"><span>Go to them</span></button>
+            <button class="btn-icon" id="bring-btn" type="button" title="Move your partner's video to where you are"><span>Bring here</span></button>
           </div>
           <div class="reactions" id="reactions-tray">
             <button data-emoji="❤️" aria-label="Send heart reaction">❤️</button>
@@ -1871,6 +1888,8 @@
 
   </div>
 
+  <script src="vendor/noto3d-set.js"></script>
+  <script src="vendor/twemoji-set.js"></script>
   <script src="invite-config.js"></script>
   <script src="popup.js"></script>
 </body>

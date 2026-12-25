@@ -159,8 +159,14 @@ wireCopyButton("copy-code-btn", "Copy code only", () => currentRoomCode);
 function partnerFirstName() {
   return (partnerMeta && typeof partnerMeta.name === "string" && partnerMeta.name.trim()) || "";
 }
-const goLabel = () => `Go to ${partnerFirstName() || "partner"}`;
-const bringLabel = () => `Bring ${partnerFirstName() || "partner"} here`;
+const goLabel = () => {
+  const name = partnerFirstName();
+  return name ? `Go to ${name}` : "Go to them";
+};
+const bringLabel = () => {
+  const name = partnerFirstName();
+  return name ? `Bring ${name} here` : "Bring here";
+};
 function refreshSyncMeBtnLabel() {
   for (const [id, label] of [["sync-me-btn", goLabel], ["bring-btn", bringLabel]]) {
     const btn = $(id);
@@ -270,7 +276,7 @@ function chatRow(item) {
   who.className = "chat-who";
   who.textContent = item.mine ? "You" : (partnerFirstName() || "Partner");
   const text = document.createElement("span");
-  text.textContent = item.text;
+  text.innerHTML = notoEmojiHtml(item.text, 14);
   row.append(who, text);
   return row;
 }
@@ -667,7 +673,7 @@ function renderPartnerCard() {
   // numbers below might be a few seconds behind reality.
   const hostText = partnerMeta.hostname || "—";
   $("partner-host").textContent = fresh.state === "stale"
-    ? `${hostText} · connection slow…`
+    ? `${hostText} · slow…`
     : hostText;
   $("partner-title").textContent = partnerMeta.videoTitle || partnerMeta.pageTitle || "Untitled video";
   // Personalize the label if the partner has set a name.
@@ -683,7 +689,7 @@ function renderPartnerCard() {
   const dur = partnerMeta.duration || 0;
   const pct = dur > 0 ? Math.min(100, (cur / dur) * 100) : 0;
   $("partner-time-fill").style.width = `${pct}%`;
-  $("partner-time-text").textContent = `${fmtTime(cur)} / ${fmtTime(dur)}`;
+  $("partner-time-text").textContent = dur > 0 ? `${fmtTime(cur)} / ${fmtTime(dur)}` : fmtTime(cur);
 
   // Mismatch warning only when we have valid URLs on both sides.
   const mismatch = myMeta && myMeta.url && partnerMeta.url &&
@@ -1025,6 +1031,38 @@ function setBtnLabel(id, label) {
 }
 
 // ── Emoji Picker & Avatar ──────────────────────────────────
+const BUNDLED_NOTO3D = globalThis.DUET_NOTO3D || new Set();
+const BUNDLED_EMOJI = globalThis.DUET_TWEMOJI || new Set();
+function twemojiFile(emoji) {
+  const text = emoji.includes("\u200D") ? emoji : emoji.replace(/\uFE0F/g, "");
+  return Array.from(text, ch => ch.codePointAt(0).toString(16)).join("-");
+}
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, (c) => (
+    { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]
+  ));
+}
+function notoEmojiHtml(text, px) {
+  if (text == null) return "";
+  const size = px || 16;
+  return escapeHtml(text).replace(/\p{Emoji_Presentation}|\p{Emoji}\uFE0F/gu, (match) => {
+    const file = twemojiFile(match);
+    const src = BUNDLED_NOTO3D.has(file)
+      ? `vendor/noto3d/${file}.png`
+      : BUNDLED_EMOJI.has(file)
+        ? `vendor/twemoji/${file}.svg`
+        : null;
+    if (!src) return match;
+    return `<img class="twemoji" draggable="false" alt="${match}" src="${src}" width="${size}" height="${size}">`;
+  });
+}
+function hydrateReactionTray() {
+  document.querySelectorAll("#reactions-tray button[data-emoji]").forEach((btn) => {
+    const e = btn.dataset.emoji;
+    if (e) btn.innerHTML = notoEmojiHtml(e, 19);
+  });
+}
+
 const EMOJI_PACKS = {
   "Expressive": ["😂", "😮", "😭", "😍", "💀", "🤔", "🥳", "😡", "🙄", "🥺", "🤡", "💩", "😴", "😎", "🤩", "🤯"],
   "Love & Hearts": ["❤️", "💖", "✨", "🔥", "💯", "🧡", "💛", "💚", "💙", "💜", "🖤", "🤍", "💔", "❣️", "💕", "💞"],
@@ -1061,7 +1099,7 @@ function renderAvatarInto(el, value, sizePx) {
     el.appendChild(img);
     el.classList.add("has-img");
   } else {
-    el.textContent = value || DEFAULT_AVATAR;
+    el.innerHTML = notoEmojiHtml(value || DEFAULT_AVATAR, 18);
   }
 }
 
@@ -1091,7 +1129,9 @@ function openEmojiPicker(mode) {
   if (search) search.value = "";
   // Title hints at what the choice does
   const title = $("emoji-drawer-title");
-  if (title) title.textContent = mode === "avatar" ? "Pick your avatar" : "Pick your vibe";
+  if (title) {
+    title.textContent = mode === "avatar" ? "Pick your avatar" : mode === "chat" ? "Insert emoji" : "Pick your vibe";
+  }
   // Reset chip is only meaningful for avatar mode
   const reset = $("emoji-reset-chip");
   if (reset) reset.style.display = mode === "avatar" ? "" : "none";
@@ -1188,7 +1228,7 @@ function renderEmojiGrid() {
       img.draggable = false;
       btn.appendChild(img);
     } else {
-      btn.textContent = value;
+      btn.innerHTML = notoEmojiHtml(value, 24);
     }
     btn.onclick = () => {
       if (pickerMode === "avatar") {
@@ -1332,6 +1372,7 @@ $("emoji-search")?.addEventListener("input", (e) => {
     if (Array.isArray(data?.[RECENTS_KEY])) recentEmojis = data[RECENTS_KEY].slice(0, RECENTS_MAX);
   } catch {}
   buildQuickAvatars();
+  hydrateReactionTray();
   renderEmojiCategories();
   refreshAvatarBtnState();
 })();
