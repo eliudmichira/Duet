@@ -242,69 +242,39 @@
       margin-bottom: 12px;
     }
 
-    /* Logo — full-spectrum conic ring with a tri-color pulsing halo */
+    /* Logo — extension icon asset with a soft tri-color pulsing halo */
     .logo-mark {
       position: relative;
       width: 38px;
       height: 38px;
-      border-radius: 12px;
-      background: conic-gradient(
-        from 210deg,
-        #ffd9b3,           /* warm peach */
-        var(--peach),
-        var(--coral),
-        var(--rose),
-        #c084fc,           /* lavender */
-        var(--violet),
-        var(--indigo),
-        #22d3ee,           /* cyan */
-        var(--success),
-        #ffd9b3            /* loop back */
-      );
+      border-radius: 10px;
+      flex-shrink: 0;
       display: grid;
       place-items: center;
       box-shadow:
-        0 0 0 1px rgba(255,255,255,0.22) inset,
-        0 8px 24px rgba(255,138,107,0.35),    /* coral halo  */
-        0 8px 24px rgba(244,114,182,0.30),    /* rose halo   */
-        0 8px 28px rgba(139,92,246,0.32);     /* violet halo */
-      animation: rotate 14s linear infinite, logo-pulse 3.6s ease-in-out infinite;
+        0 8px 24px rgba(255,138,107,0.32),    /* coral halo  */
+        0 8px 24px rgba(244,114,182,0.28),    /* rose halo   */
+        0 8px 28px rgba(139,92,246,0.30);     /* violet halo */
+      animation: logo-pulse 3.6s ease-in-out infinite;
     }
-    .logo-mark::before {
-      content: '';
-      position: absolute;
-      inset: 3px;
-      border-radius: 9px;
-      /* Subtle warm-to-cool tint on the inner disc — darker than the room
-         so bars still read clearly, but no longer pure black. */
-      background:
-        radial-gradient(circle at 30% 25%, rgba(255,200,154,0.12), transparent 55%),
-        radial-gradient(circle at 75% 80%, rgba(139,92,246,0.14), transparent 55%),
-        linear-gradient(180deg, rgba(15,13,24,0.94), rgba(8,7,13,0.97));
+    .logo-mark img {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      display: block;
     }
-    .logo-mark svg {
-      position: relative;
-      z-index: 1;
-      width: 14px; height: 14px;
-      /* Tiny color halo around the bars themselves */
-      filter: drop-shadow(0 0 6px rgba(255,200,154,0.4));
-      transition: opacity 0.3s ease;
-    }
-    @keyframes rotate { to { transform: rotate(360deg); } }
     @keyframes logo-pulse {
       0%,100% {
         box-shadow:
-          0 0 0 1px rgba(255,255,255,0.22) inset,
-          0 8px 24px rgba(255,138,107,0.35),
-          0 8px 24px rgba(244,114,182,0.30),
-          0 8px 28px rgba(139,92,246,0.32);
+          0 8px 24px rgba(255,138,107,0.32),
+          0 8px 24px rgba(244,114,182,0.28),
+          0 8px 28px rgba(139,92,246,0.30);
       }
       50% {
         box-shadow:
-          0 0 0 1px rgba(255,255,255,0.30) inset,
-          0 10px 30px rgba(255,138,107,0.50),
-          0 10px 30px rgba(244,114,182,0.45),
-          0 12px 36px rgba(139,92,246,0.48);
+          0 10px 30px rgba(255,138,107,0.46),
+          0 10px 30px rgba(244,114,182,0.40),
+          0 12px 36px rgba(139,92,246,0.44);
       }
     }
 
@@ -1668,22 +1638,7 @@
       <!-- Header -->
       <div class="header">
         <div class="logo-mark" id="logo-mark">
-          <svg viewBox="0 0 24 24" fill="none" style="position: absolute; inset: 0; margin: auto;">
-            <defs>
-              <linearGradient id="pp-bar-grad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%"   stop-color="#ffd9b3"/>
-                <stop offset="40%"  stop-color="#ffc89a"/>
-                <stop offset="75%"  stop-color="#f472b6"/>
-                <stop offset="100%" stop-color="#c084fc"/>
-              </linearGradient>
-              <filter id="pp-bar-glow">
-                <feGaussianBlur stdDeviation="1.5" result="blur" />
-                <feComposite in="SourceGraphic" in2="blur" operator="over" />
-              </filter>
-            </defs>
-            <rect x="7"  y="5" width="3.5" height="14" rx="1.75" fill="url(#pp-bar-grad)" filter="url(#pp-bar-glow)"/>
-            <rect x="13.5" y="5" width="3.5" height="14" rx="1.75" fill="url(#pp-bar-grad)" filter="url(#pp-bar-glow)"/>
-          </svg>
+          <img src="icons/icon128.png" alt="Duet" width="38" height="38" draggable="false" />
         </div>
         <div>
           <div class="logo-text">Du<em>et</em></div>
