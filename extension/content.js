@@ -101,12 +101,13 @@
   // by tools/vendor-assets.mjs): no third-party requests from people's pages,
   // and nothing for a page's CSP to block. Emoji that aren't bundled render
   // as the system emoji.
+  const BUNDLED_NOTO3D = globalThis.DUET_NOTO3D || new Set();
   const BUNDLED_EMOJI = globalThis.DUET_TWEMOJI || new Set();
   const AVATAR_COUNT = 24; // av:00 … av:23 — see tools/vendor-assets.mjs
   function assetUrl(path) {
     try { return chrome.runtime.getURL(path); } catch { return null; } // context gone
   }
-  // Twemoji file naming: hex code points joined by "-", with U+FE0F dropped
+  // File naming: hex code points joined by "-", with U+FE0F dropped
   // unless the sequence has a ZWJ. Must match tools/vendor-assets.mjs.
   function twemojiFile(emoji) {
     const text = emoji.includes("\u200D") ? emoji : emoji.replace(/\uFE0F/g, "");
@@ -120,13 +121,18 @@
       { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]
     ));
   }
-  // Escapes the input, then swaps emoji for Twemoji <img>s. Emoji never
-  // contain HTML metacharacters, so escaping first doesn't disturb matching.
+  // Escapes the input, then swaps emoji for Google Noto 3D PNGs (falling back
+  // to Twemoji SVGs, then system emoji). Emoji never contain HTML
+  // metacharacters, so escaping first doesn't disturb matching.
   function twemojiHtml(text) {
     if (text == null) return "";
     return escapeHtml(text).replace(/\p{Emoji_Presentation}|\p{Emoji}\uFE0F/gu, function(match) {
       const file = twemojiFile(match);
-      const src = BUNDLED_EMOJI.has(file) ? assetUrl(`vendor/twemoji/${file}.svg`) : null;
+      const src = BUNDLED_NOTO3D.has(file)
+        ? assetUrl(`vendor/noto3d/${file}.png`)
+        : BUNDLED_EMOJI.has(file)
+          ? assetUrl(`vendor/twemoji/${file}.svg`)
+          : null;
       if (!src) return match; // system emoji
       return '<img class="twemoji" draggable="false" alt="' + match + '" src="' + src + '" width="16" height="16">';
     });

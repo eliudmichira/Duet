@@ -19,6 +19,7 @@
       "matches": ["<all_urls>"],
       "js": [
         "invite-config.js",
+        "vendor/noto3d-set.js",
         "vendor/twemoji-set.js",
         "content.js"
       ],
@@ -28,7 +29,7 @@
   ],
   "web_accessible_resources": [
     {
-      "resources": ["vendor/twemoji/*.svg", "vendor/avatars/*.svg", "vendor/fonts/*.woff2"],
+      "resources": ["vendor/noto3d/*.png", "vendor/twemoji/*.svg", "vendor/avatars/*.svg", "vendor/fonts/*.woff2"],
       "matches": ["<all_urls>"],
       "use_dynamic_url": true
     }

@@ -1,10 +1,14 @@
 Third-party artwork bundled with Duet
 =====================================
 
-Emoji graphics (vendor/twemoji/)
+Emoji graphics (vendor/noto3d/ and vendor/twemoji/)
+  Google Noto 3D Emoji — Copyright Google LLC (googlefonts/noto-emoji).
+  Licensed under the Apache License 2.0 (image resources). 72px PNGs bundled
+  under vendor/noto3d/ as Duet's primary emoji set.
+
   Twemoji — Copyright Twitter, Inc. and other contributors (jdecked/twemoji)
   Licensed under CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
-  Packaged via @twemoji/svg 15.0.0 (MIT).
+  Packaged via @twemoji/svg 15.0.0 (MIT). Kept as fallback artwork.
 
 Avatar portraits (vendor/avatars/)
   "Adventurer" by Lisa Wischofsky, via DiceBear (https://www.dicebear.com)
