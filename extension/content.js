@@ -1140,22 +1140,41 @@
       50% { box-shadow: 0 0 0 6px rgba(255,107,122,0.12), var(--lift-small); }
     }
 
-    /* Recessed input with clean inline emoji-insert trigger. */
+    /* Recessed single-line rich composer (supports inline Noto 3D emoji). */
     .chat { position: relative; }
-    .chat input {
+    .chat .chat-input {
       display: block; width: 100%;
-      padding: 8px 50px 8px 10px;
+      min-height: 32px;
+      line-height: 16px;
+      padding: 7px 50px 7px 10px;
       border-radius: 10px;
       border: 1px solid var(--border);
       background: rgba(0,0,0,0.30);
       box-shadow: var(--recess);
       color: var(--text); font-size: 12px; font-weight: 500;
       outline: none;
+      white-space: nowrap;
+      overflow-x: auto;
+      overflow-y: hidden;
+      scrollbar-width: none;
+      cursor: text;
       transition: border-color .2s;
     }
-    .chat input::placeholder { color: rgba(244,241,234,0.42); }
-    .chat input:focus { border-color: rgba(244,114,182,0.55); }
-    .chat input.sent { border-color: rgba(94,226,160,0.7); }
+    .chat .chat-input::-webkit-scrollbar { display: none; }
+    .chat .chat-input:empty::before {
+      content: attr(data-placeholder);
+      color: rgba(244,241,234,0.42);
+      pointer-events: none;
+    }
+    .chat .chat-input img.twemoji {
+      width: 15px; height: 15px;
+      vertical-align: -3px;
+      margin: 0 1px;
+      display: inline-block;
+      user-select: all;
+    }
+    .chat .chat-input:focus { border-color: rgba(244,114,182,0.55); }
+    .chat .chat-input.sent { border-color: rgba(94,226,160,0.7); }
     .chat .chat-emoji-btn {
       position: absolute; right: 24px; top: 50%; transform: translateY(-50%);
       width: 22px; height: 22px; padding: 0;
@@ -1767,9 +1786,14 @@
     tray.append(moreBtn, pttBtn);
 
     const chat = el("div", "chat");
-    const chatInput = el("input", "", {
-      id: "__pp_chat_input", type: "text", maxlength: "140", autocomplete: "off", spellcheck: "false",
-      placeholder: "Send a message…", "aria-label": "Message your partner"
+    const chatInput = el("div", "chat-input", {
+      id: "__pp_chat_input",
+      contenteditable: "true",
+      role: "textbox",
+      "aria-multiline": "false",
+      "aria-label": "Message your partner",
+      spellcheck: "false",
+      "data-placeholder": "Send a message…"
     });
     const chatEmojiBtn = el("button", "chat-emoji-btn", {
       id: "__pp_chat_emoji_btn", type: "button",
@@ -2106,14 +2130,125 @@
     btn.addEventListener("lostpointercapture", end);
   }
 
+  function emojiImgNode(emoji, px) {
+    const file = twemojiFile(emoji);
+    const src = BUNDLED_NOTO3D.has(file)
+      ? assetUrl(`vendor/noto3d/${file}.png`)
+      : BUNDLED_EMOJI.has(file)
+        ? assetUrl(`vendor/twemoji/${file}.svg`)
+        : null;
+    if (!src) return document.createTextNode(emoji);
+    const img = document.createElement("img");
+    img.className = "twemoji";
+    img.alt = emoji;
+    img.src = src;
+    img.width = px || 15;
+    img.height = px || 15;
+    img.draggable = false;
+    img.contentEditable = "false";
+    return img;
+  }
+
+  function composerText(node) {
+    let out = "";
+    for (const child of node.childNodes) {
+      if (child.nodeType === 3) out += child.nodeValue || "";
+      else if (child.nodeType === 1) {
+        if (child.tagName === "IMG") out += child.getAttribute("alt") || "";
+        else if (child.tagName !== "BR") out += composerText(child);
+      }
+    }
+    return out;
+  }
+
+  function getComposerSelection(input) {
+    const root = input.getRootNode && input.getRootNode();
+    try {
+      if (root && typeof root.getSelection === "function") return root.getSelection();
+    } catch {}
+    return window.getSelection();
+  }
+
+  function placeCaretAfter(input, node) {
+    const sel = getComposerSelection(input);
+    if (!sel) return;
+    const range = document.createRange();
+    range.setStartAfter(node);
+    range.collapse(true);
+    sel.removeAllRanges();
+    sel.addRange(range);
+  }
+
   function insertAtCursor(input, text) {
-    const start = typeof input.selectionStart === "number" ? input.selectionStart : input.value.length;
-    const end = typeof input.selectionEnd === "number" ? input.selectionEnd : input.value.length;
-    const next = (input.value.slice(0, start) + text + input.value.slice(end)).slice(0, 140);
-    input.value = next;
-    const pos = Math.min(next.length, start + text.length);
-    try { input.focus(); input.setSelectionRange(pos, pos); } catch {}
+    input.focus();
+    const sel = getComposerSelection(input);
+    let range = sel && sel.rangeCount > 0 ? sel.getRangeAt(0) : null;
+    if (!range || !input.contains(range.commonAncestorContainer)) {
+      range = document.createRange();
+      range.selectNodeContents(input);
+      range.collapse(false);
+    }
+    range.deleteContents();
+    const frag = document.createDocumentFragment();
+    let last = null;
+    const re = /\p{Emoji_Presentation}|\p{Emoji}\uFE0F/gu;
+    let idx = 0;
+    for (const m of text.matchAll(re)) {
+      if (m.index > idx) {
+        const tn = document.createTextNode(text.slice(idx, m.index));
+        frag.appendChild(tn);
+        last = tn;
+      }
+      const node = emojiImgNode(m[0], 15);
+      frag.appendChild(node);
+      last = node;
+      idx = m.index + m[0].length;
+    }
+    if (idx < text.length) {
+      const tn = document.createTextNode(text.slice(idx));
+      frag.appendChild(tn);
+      last = tn;
+    }
+    range.insertNode(frag);
+    if (last) placeCaretAfter(input, last);
+    input.scrollLeft = input.scrollWidth;
     input.dispatchEvent(new Event("input", { bubbles: true }));
+  }
+
+  // Convert any raw Unicode emoji typed into a text node into Noto 3D <img> nodes.
+  function upgradeTypedEmoji(input) {
+    const sel = getComposerSelection(input);
+    const activeNode = sel && sel.rangeCount ? sel.getRangeAt(0).startContainer : null;
+    const activeOffset = sel && sel.rangeCount ? sel.getRangeAt(0).startOffset : 0;
+    const re = /\p{Emoji_Presentation}|\p{Emoji}\uFE0F/gu;
+    let changed = false;
+    let caretAfter = null;
+    for (const child of Array.from(input.childNodes)) {
+      if (child.nodeType !== 3) continue;
+      const val = child.nodeValue || "";
+      re.lastIndex = 0;
+      if (!re.test(val)) continue;
+      re.lastIndex = 0;
+      changed = true;
+      const frag = document.createDocumentFragment();
+      let idx = 0;
+      for (const m of val.matchAll(re)) {
+        if (m.index > idx) frag.appendChild(document.createTextNode(val.slice(idx, m.index)));
+        const node = emojiImgNode(m[0], 15);
+        frag.appendChild(node);
+        if (child === activeNode && activeOffset >= m.index && activeOffset <= m.index + m[0].length) {
+          caretAfter = node;
+        }
+        idx = m.index + m[0].length;
+      }
+      if (idx < val.length) {
+        const tn = document.createTextNode(val.slice(idx));
+        frag.appendChild(tn);
+        if (child === activeNode && activeOffset > idx) caretAfter = tn;
+      }
+      input.replaceChild(frag, child);
+    }
+    if (changed && caretAfter) placeCaretAfter(input, caretAfter);
   }
 
   function wireEmojiDrawer(drawer, tabs, grid, moreBtn, chatEmojiBtn, chatInput) {
@@ -2209,22 +2344,33 @@
       e.stopPropagation();
       if (e.key !== "Enter") return;
       if (e.isComposing || e.keyCode === 229) return;
-      const text = chatInput.value.trim().slice(0, 140);
+      e.preventDefault();
+      const text = composerText(chatInput).replace(/\s+/g, " ").trim().slice(0, 140);
       if (!text) return;
       safeSend({ type: "SEND_REACTION", emoji: text });
       spawnReaction(text, { fromSelf: true });
-      chatInput.value = "";
+      chatInput.replaceChildren();
       chatInput.classList.add("sent");
       setTimeout(() => chatInput.classList.remove("sent"), 500);
+    });
+    chatInput.addEventListener("paste", (e) => {
+      e.preventDefault();
+      const plain = (e.clipboardData?.getData("text/plain") || "").replace(/[\r\n]+/g, " ");
+      if (plain) insertAtCursor(chatInput, plain.slice(0, 140));
     });
     chatInput.addEventListener("keyup", (e) => e.stopPropagation());
     chatInput.addEventListener("keypress", (e) => e.stopPropagation());
     // Keep the controls open while typing, even if the mouse drifts off.
     chatInput.addEventListener("focus", () => { badge.dataset.locked = "1"; });
     chatInput.addEventListener("blur",  () => { delete badge.dataset.locked; });
-    // Typing indicator, throttled.
+    // Typing indicator, throttled + upgrade typed Unicode emoji to Noto 3D.
     let typingThrottle = null;
     chatInput.addEventListener("input", () => {
+      upgradeTypedEmoji(chatInput);
+      // Clear stray <br> left by Chromium when backspacing the last character
+      if (!composerText(chatInput) && chatInput.childNodes.length) {
+        chatInput.replaceChildren();
+      }
       if (typingThrottle) return;
       safeSend({ type: "SEND_TYPING" });
       typingThrottle = setTimeout(() => { typingThrottle = null; }, 2000);

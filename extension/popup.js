@@ -468,23 +468,139 @@ $("reactions-tray").addEventListener("click", (e) => {
 })();
 
 const MAX_CHAT_LEN = 140;
+function emojiImgNode(emoji, px) {
+  const file = twemojiFile(emoji);
+  const src = BUNDLED_NOTO3D.has(file)
+    ? `vendor/noto3d/${file}.png`
+    : BUNDLED_EMOJI.has(file)
+      ? `vendor/twemoji/${file}.svg`
+      : null;
+  if (!src) return document.createTextNode(emoji);
+  const img = document.createElement("img");
+  img.className = "twemoji";
+  img.alt = emoji;
+  img.src = src;
+  img.width = px || 15;
+  img.height = px || 15;
+  img.draggable = false;
+  img.contentEditable = "false";
+  return img;
+}
+function composerText(node) {
+  let out = "";
+  for (const child of node.childNodes) {
+    if (child.nodeType === 3) out += child.nodeValue || "";
+    else if (child.nodeType === 1) {
+      if (child.tagName === "IMG") out += child.getAttribute("alt") || "";
+      else if (child.tagName !== "BR") out += composerText(child);
+    }
+  }
+  return out;
+}
+function placeCaretAfter(node) {
+  const sel = window.getSelection();
+  if (!sel) return;
+  const range = document.createRange();
+  range.setStartAfter(node);
+  range.collapse(true);
+  sel.removeAllRanges();
+  sel.addRange(range);
+}
+function insertIntoComposer(input, text) {
+  input.focus();
+  const sel = window.getSelection();
+  let range = sel && sel.rangeCount > 0 ? sel.getRangeAt(0) : null;
+  if (!range || !input.contains(range.commonAncestorContainer)) {
+    range = document.createRange();
+    range.selectNodeContents(input);
+    range.collapse(false);
+  }
+  range.deleteContents();
+  const frag = document.createDocumentFragment();
+  let last = null;
+  const re = /\p{Emoji_Presentation}|\p{Emoji}\uFE0F/gu;
+  let idx = 0;
+  for (const m of text.matchAll(re)) {
+    if (m.index > idx) {
+      const tn = document.createTextNode(text.slice(idx, m.index));
+      frag.appendChild(tn);
+      last = tn;
+    }
+    const node = emojiImgNode(m[0], 15);
+    frag.appendChild(node);
+    last = node;
+    idx = m.index + m[0].length;
+  }
+  if (idx < text.length) {
+    const tn = document.createTextNode(text.slice(idx));
+    frag.appendChild(tn);
+    last = tn;
+  }
+  range.insertNode(frag);
+  if (last) placeCaretAfter(last);
+  input.scrollLeft = input.scrollWidth;
+}
+function upgradeTypedEmoji(input) {
+  const sel = window.getSelection();
+  const activeNode = sel && sel.rangeCount ? sel.getRangeAt(0).startContainer : null;
+  const activeOffset = sel && sel.rangeCount ? sel.getRangeAt(0).startOffset : 0;
+  const re = /\p{Emoji_Presentation}|\p{Emoji}\uFE0F/gu;
+  let changed = false;
+  let caretAfter = null;
+  for (const child of Array.from(input.childNodes)) {
+    if (child.nodeType !== 3) continue;
+    const val = child.nodeValue || "";
+    re.lastIndex = 0;
+    if (!re.test(val)) continue;
+    re.lastIndex = 0;
+    changed = true;
+    const frag = document.createDocumentFragment();
+    let idx = 0;
+    for (const m of val.matchAll(re)) {
+      if (m.index > idx) frag.appendChild(document.createTextNode(val.slice(idx, m.index)));
+      const node = emojiImgNode(m[0], 15);
+      frag.appendChild(node);
+      if (child === activeNode && activeOffset >= m.index && activeOffset <= m.index + m[0].length) {
+        caretAfter = node;
+      }
+      idx = m.index + m[0].length;
+    }
+    if (idx < val.length) {
+      const tn = document.createTextNode(val.slice(idx));
+      frag.appendChild(tn);
+      if (child === activeNode && activeOffset > idx) caretAfter = tn;
+    }
+    input.replaceChild(frag, child);
+  }
+  if (changed && caretAfter) placeCaretAfter(caretAfter);
+}
+
 $("chat-input").addEventListener("keydown", (e) => {
   if (e.key !== "Enter") return;
   if (e.isComposing || e.keyCode === 229) return;
-  const raw = $("chat-input").value.trim();
+  e.preventDefault();
+  const inp = $("chat-input");
+  const raw = composerText(inp).replace(/\s+/g, " ").trim();
   if (!raw) return;
   const text = raw.slice(0, MAX_CHAT_LEN);
   sendReactionLocalAndRemote(text);
-  $("chat-input").value = "";
+  inp.replaceChildren();
   // Subtle confirmation flash on the input border
-  const inp = $("chat-input");
   inp.style.borderColor = "var(--success)";
   setTimeout(() => { inp.style.borderColor = ""; }, 600);
 });
 
-$("chat-input").addEventListener("input", (e) => {
-  if (e.target.value.length > MAX_CHAT_LEN) {
-    e.target.value = e.target.value.slice(0, MAX_CHAT_LEN);
+$("chat-input").addEventListener("paste", (e) => {
+  e.preventDefault();
+  const plain = (e.clipboardData?.getData("text/plain") || "").replace(/[\r\n]+/g, " ");
+  if (plain) insertIntoComposer($("chat-input"), plain.slice(0, MAX_CHAT_LEN));
+});
+
+$("chat-input").addEventListener("input", () => {
+  const inp = $("chat-input");
+  upgradeTypedEmoji(inp);
+  if (!composerText(inp) && inp.childNodes.length) {
+    inp.replaceChildren();
   }
 });
 
@@ -1235,13 +1351,8 @@ function renderEmojiGrid() {
         setAvatar(value);
       } else if (pickerMode === "chat") {
         const input = $("chat-input");
-        if (input) {
-          const start = typeof input.selectionStart === "number" ? input.selectionStart : input.value.length;
-          const end = typeof input.selectionEnd === "number" ? input.selectionEnd : input.value.length;
-          const next = (input.value.slice(0, start) + value + input.value.slice(end)).slice(0, MAX_CHAT_LEN);
-          input.value = next;
-          const pos = Math.min(next.length, start + value.length);
-          try { input.focus(); input.setSelectionRange(pos, pos); } catch {}
+        if (input && composerText(input).length < MAX_CHAT_LEN) {
+          insertIntoComposer(input, value);
         }
       } else {
         sendReactionLocalAndRemote(value);

@@ -1232,6 +1232,39 @@
       cursor: pointer;
       transition: color .15s, background .15s;
     }
+    .chat-input {
+      width: 100%;
+      min-height: 36px;
+      line-height: 16px;
+      background: rgba(0,0,0,0.25);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 8px;
+      padding: 9px 54px 9px 12px;
+      color: var(--text);
+      font-size: 12px;
+      outline: none;
+      white-space: nowrap;
+      overflow-x: auto;
+      overflow-y: hidden;
+      scrollbar-width: none;
+      cursor: text;
+      transition: border 0.2s;
+      box-shadow: var(--recess);
+    }
+    .chat-input::-webkit-scrollbar { display: none; }
+    .chat-input:empty::before {
+      content: attr(data-placeholder);
+      color: var(--muted);
+      pointer-events: none;
+    }
+    .chat-input:focus { border-color: rgba(244,114,182,0.5); }
+    .chat-input img.twemoji {
+      width: 15px; height: 15px;
+      vertical-align: -3px;
+      margin: 0 1px;
+      display: inline-block;
+      user-select: all;
+    }
     .chat-emoji-btn svg { width: 15px; height: 15px; display: block; }
     .chat-emoji-btn:hover { color: var(--peach); background: rgba(255,255,255,0.08); }
     .reactions button.ptt-btn {
@@ -1728,7 +1761,7 @@
 
         <div class="chat-bar" id="chat-bar" style="display:none; margin-top: 12px; position: relative;">
           <div class="chat-log" id="chat-log" role="log" aria-label="Messages" hidden></div>
-          <input type="text" id="chat-input" aria-label="Message your partner" placeholder="Message — it floats across their video" autocomplete="off" spellcheck="false" style="width: 100%; background: rgba(0,0,0,0.25); border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; padding: 10px 54px 10px 12px; color: var(--text); font-size: 12px; outline: none; transition: border 0.2s; box-shadow: var(--recess);" />
+          <div id="chat-input" class="chat-input" contenteditable="true" role="textbox" aria-multiline="false" aria-label="Message your partner" spellcheck="false" data-placeholder="Message — it floats across their video"></div>
           <button type="button" class="chat-emoji-btn" id="chat-emoji-btn" title="Insert emoji" aria-label="Insert emoji into message">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <circle cx="12" cy="12" r="9.5"/>
