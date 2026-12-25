@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Duet — Microphone Setup</title>
+  <style>
+    @font-face {
+      font-family: "Allo Variable Friendly";
+      src: url("vendor/fonts/AlloVariableFriendly.woff2") format("woff2");
+      font-weight: 100 900;
+      font-style: normal;
+      font-display: block;
+    }
+    @font-face {
+      font-family: "JetBrains Mono";
+      src: url("vendor/fonts/jetbrains-mono-latin-500-normal.woff2") format("woff2");
+      font-weight: 500;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      color-scheme: dark;
+      accent-color: #ff8a6b;
+      --bg: #0f0d18;
+      --surface: rgba(255, 255, 255, 0.05);
+      --border: rgba(255, 255, 255, 0.12);
+      --text: #f4f1ea;
+      --muted: #a6a0b4;
+      --coral: #ff8a6b;
+      --rose: #f472b6;
+      --violet: #8b5cf6;
+      --success: #5ee2a0;
+      --danger: #ff6b7a;
+      --warn: #fcd34d;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      font-family: "Allo Variable Friendly", system-ui, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 20% 15%, rgba(255, 138, 107, 0.14), transparent 45%),
+        radial-gradient(circle at 85% 85%, rgba(139, 92, 246, 0.18), transparent 45%),
+        var(--bg);
+    }
+
+    .card {
+      width: 100%;
+      max-width: 440px;
+      padding: 24px;
+      border-radius: 18px;
+      background: rgba(22, 19, 34, 0.92);
+      border: 1px solid var(--border);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+    }
+
+    h1 {
+      margin: 0 0 6px;
+      font-size: 20px;
+      font-weight: 700;
+    }
+
+    .sub {
+      margin: 0 0 18px;
+      font-size: 13.5px;
+      line-height: 1.45;
+      color: var(--muted);
+    }
+
+    .row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      margin-bottom: 14px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--muted);
+    }
+    .pill[data-state="granted"] .dot { background: var(--success); box-shadow: 0 0 8px var(--success); }
+    .pill[data-state="denied"] .dot  { background: var(--danger);  box-shadow: 0 0 8px var(--danger); }
+    .pill[data-state="prompt"] .dot  { background: var(--warn); }
+
+    button {
+      font: inherit;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.08);
+      padding: 9px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      transition: transform 0.12s ease, background 0.15s ease, opacity 0.15s ease;
+    }
+    button:hover:not(:disabled) { background: rgba(255, 255, 255, 0.14); }
+    button:active:not(:disabled) { transform: scale(0.98); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .ptt {
+      width: 100%;
+      padding: 16px;
+      font-size: 15px;
+      font-weight: 700;
+      border: none;
+      color: #14111c;
+      background: linear-gradient(135deg, #ffc89a, var(--coral), var(--rose));
+      box-shadow: 0 8px 24px rgba(255, 138, 107, 0.35);
+      user-select: none;
+      touch-action: none;
+    }
+    .ptt.recording {
+      color: var(--text);
+      background: linear-gradient(135deg, #ff5e73, #f43f5e);
+      box-shadow: 0 0 0 4px rgba(255, 107, 122, 0.25), 0 10px 26px rgba(255, 94, 115, 0.45);
+    }
+
+    .meter-wrap {
+      margin: 14px 0 6px;
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+    }
+    .meter-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--success), var(--coral), var(--rose));
+      transition: width 0.06s linear;
+    }
+
+    .timer {
+      display: flex;
+      justify-content: space-between;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 12px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      margin-bottom: 14px;
+    }
+
+    .playback {
+      margin-top: 16px;
+      padding: 14px;
+      border-radius: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+    .playback[hidden] { display: none; }
+    audio {
+      width: 100%;
+      margin-top: 8px;
+      height: 36px;
+    }
+    .meta {
+      margin-top: 10px;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 4px 12px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .meta strong {
+      font-family: "JetBrains Mono", monospace;
+      color: var(--text);
+      font-weight: 500;
+    }
+    .meta .ok { color: var(--success); }
+    .meta .over { color: var(--danger); }
+
+    .msg {
+      margin-top: 12px;
+      font-size: 12.5px;
+      line-height: 1.4;
+      color: var(--muted);
+      min-height: 18px;
+    }
+    .msg.err { color: var(--danger); }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <h1>Push-to-talk microphone</h1>
+    <p class="sub">Allow microphone access once here for Duet, then hold to test a short Opus voice clip (10s max). Clips stay on this computer in this step.</p>
+
+    <div class="row">
+      <span class="pill" id="perm-pill" data-state="prompt">
+        <span class="dot"></span>
+        <span id="perm-text">Checking microphone…</span>
+      </span>
+      <button type="button" id="allow-btn">Allow mic</button>
+    </div>
+
+    <button type="button" class="ptt" id="ptt-btn" disabled>Hold to record (or hold Space)</button>
+
+    <div class="meter-wrap" aria-hidden="true">
+      <div class="meter-fill" id="meter-fill"></div>
+    </div>
+    <div class="timer">
+      <span id="timer-text">0.0s</span>
+      <span>max 10.0s · Opus 24 kbps</span>
+    </div>
+
+    <div class="msg" id="msg" role="status" aria-live="polite"></div>
+
+    <section class="playback" id="playback" hidden>
+      <div style="font-size:13px;font-weight:600;">Local playback</div>
+      <audio id="audio" controls></audio>
+      <div class="meta">
+        <span>Format</span><strong id="meta-mime">—</strong>
+        <span>Duration</span><strong id="meta-dur">—</strong>
+        <span>Encoded size</span><strong id="meta-bytes">—</strong>
+        <span>Base64 length</span><strong id="meta-b64">—</strong>
+      </div>
+    </section>
+  </main>
+
+  <script src="voice-mic.js"></script>
+</body>
+</html>
