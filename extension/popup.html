@@ -238,9 +238,10 @@
     .header {
       display: flex;
       align-items: center;
-      gap: 11px;
+      gap: 10px;
       margin-bottom: 12px;
     }
+    .header-brand { flex: 1; min-width: 0; }
 
     /* Logo — extension icon asset with a soft tri-color pulsing halo */
     .logo-mark {
@@ -292,31 +293,38 @@
       color: transparent;
     }
     .logo-tag {
-      font-size: 10px;
+      font-size: 9px;
       color: var(--muted-2);
       font-weight: 500;
       letter-spacing: 0.08em;
       text-transform: uppercase;
-      margin-top: 3px;
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
-    /* ── Status pill ────────────────────────────────── */
-    /* Small embossed pill — barely lifted, just enough to read as an object. */
+    /* ── Status pill (sits right in header) ─────────── */
     .status {
+      flex-shrink: 0;
       display: inline-flex;
       align-items: center;
-      gap: 7px;
-      background: linear-gradient(180deg, rgba(255,255,255,0.07) 0%, rgba(255,255,255,0.04) 50%, rgba(255,255,255,0.02) 100%);
-      border: 1px solid var(--border);
+      gap: 6px;
+      background: rgba(255,255,255,0.045);
+      border: 1px solid rgba(255,255,255,0.10);
       border-radius: 999px;
-      padding: 5px 11px 5px 9px;
-      font-size: 10.5px;
+      padding: 4px 9px 4px 8px;
+      font-size: 10px;
       font-weight: 600;
-      letter-spacing: 0.04em;
-      color: var(--muted);
-      margin-bottom: 10px;
-      box-shadow: var(--lift-small), var(--emboss-rim-soft), var(--emboss-base-soft);
+      letter-spacing: 0.06em;
+      font-family: 'JetBrains Mono', monospace;
+      color: rgba(244,241,234,0.88);
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s;
+      box-shadow: var(--lift-small), var(--emboss-rim-soft);
     }
+    .status:hover { border-color: rgba(244,114,182,0.38); background: rgba(255,255,255,0.075); }
+    .status[hidden] { display: none; }
     .dot {
       width: 7px; height: 7px;
       border-radius: 50%;
@@ -754,32 +762,94 @@
       color: transparent;
     }
 
-    /* ── Together-time chip ────────────────────────── */
-    /* Small embossed pill, rose-tinted cast shadow to echo its accent color */
-    /* "Our story" card — Recessed container (it holds content) with a rose
-       wash; the heart keeps the old chip's rose echo. */
+    /* ── "Our story" card — cinema stub for two ─────── */
     .story {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 10px;
       margin-bottom: 10px;
-      padding: 9px 12px 9px 11px;
-      border-radius: var(--radius-sm);
-      border: 1px solid rgba(244,114,182,0.20);
-      background: linear-gradient(180deg, rgba(244,114,182,0.09) 0%, rgba(0,0,0,0.18) 100%);
-      box-shadow: var(--recess);
+      padding: 10px 11px;
+      border-radius: 12px;
+      border: 1px solid rgba(244,114,182,0.24);
+      background:
+        radial-gradient(circle at 12% 50%, rgba(255,138,107,0.16), transparent 46%),
+        radial-gradient(circle at 92% 15%, rgba(139,92,246,0.18), transparent 48%),
+        linear-gradient(135deg, rgba(244,114,182,0.10) 0%, rgba(16,13,26,0.72) 100%);
+      box-shadow:
+        inset 0 1px 0 rgba(255,255,255,0.12),
+        0 6px 18px rgba(0,0,0,0.22);
+      overflow: hidden;
     }
-    .story-row { display: flex; align-items: center; gap: 7px; }
-    .story-heart { color: var(--rose); flex-shrink: 0; filter: drop-shadow(0 0 6px rgba(244,114,182,0.55)); }
+    .story-avs {
+      position: relative;
+      display: flex;
+      align-items: center;
+      flex-shrink: 0;
+      width: 48px;
+      height: 28px;
+    }
+    .story-av {
+      width: 28px; height: 28px;
+      border-radius: 50%;
+      overflow: hidden;
+      border: 1.5px solid rgba(20,16,30,0.95);
+      box-shadow: 0 0 0 1px rgba(255,255,255,0.16);
+      background: rgba(255,255,255,0.08);
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: 13px;
+      line-height: 1;
+    }
+    .story-av img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .story-av.them { margin-left: -8px; }
+    .story-heart-badge {
+      position: absolute;
+      left: 50%; bottom: -2px;
+      transform: translateX(-50%);
+      width: 14px; height: 14px;
+      border-radius: 50%;
+      background: #1a1224;
+      border: 1px solid rgba(244,114,182,0.45);
+      display: grid; place-items: center;
+      color: var(--rose);
+      box-shadow: 0 0 8px rgba(244,114,182,0.5);
+    }
+    .story-meta { flex: 1; min-width: 0; }
     .story-title {
-      flex: 1; min-width: 0;
-      font-family: 'Instrument Serif', serif; font-style: italic; font-size: 16px; line-height: 1.1;
+      font-family: 'Instrument Serif', serif; font-style: italic; font-size: 16.5px; line-height: 1.08;
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      color: var(--text);
     }
     .story-title span {
       background: linear-gradient(110deg, var(--peach), var(--rose), var(--violet));
       -webkit-background-clip: text; background-clip: text; color: transparent;
     }
-    .story-session { flex-shrink: 0; font-size: 11px; color: var(--muted); }
-    .story-session strong { font-family: 'JetBrains Mono', monospace; font-weight: 700; color: var(--peach); }
-    .story-stats { margin-top: 5px; padding-left: 19px; font-size: 11.5px; color: rgba(244,241,234,0.78); }
+    .story-stats {
+      margin-top: 2px;
+      font-size: 10.5px;
+      color: rgba(244,241,234,0.68);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .story-timer {
+      flex-shrink: 0;
+      display: flex; flex-direction: column; align-items: flex-end;
+      padding: 5px 8px;
+      border-radius: 8px;
+      background: rgba(0,0,0,0.28);
+      border: 1px solid rgba(255,200,154,0.18);
+      box-shadow: var(--recess);
+    }
+    .story-timer-lbl {
+      font-size: 8px; font-weight: 700; letter-spacing: 0.1em;
+      text-transform: uppercase; color: var(--muted-2);
+      line-height: 1;
+    }
+    .story-timer strong {
+      margin-top: 2px;
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 700; font-size: 11px; line-height: 1;
+      color: var(--peach);
+    }
 
     /* ── Partner now-playing card ──────────────────── */
     /* Container surface — recessed into the popup, not lifted */
@@ -1673,16 +1743,14 @@
         <div class="logo-mark" id="logo-mark">
           <img src="icons/icon128.png" alt="Duet" width="38" height="38" draggable="false" />
         </div>
-        <div>
+        <div class="header-brand">
           <div class="logo-text">Du<em>et</em></div>
           <div class="logo-tag">Two screens, one beat</div>
         </div>
-      </div>
-
-      <!-- Status pill -->
-      <div class="status" id="status" hidden>
-        <div class="dot" id="status-dot"></div>
-        <span id="status-text"></span>
+        <button class="status" id="status" type="button" title="Copy room code" hidden>
+          <span class="dot" id="status-dot"></span>
+          <span id="status-text"></span>
+        </button>
       </div>
 
       <!-- Connected View -->
@@ -1702,14 +1770,23 @@
         <!-- Our story: this session (live, from the room) + your history
              with this partner (local-only tally, see background.js) -->
         <div class="story" id="together-row" style="display:none">
-          <div class="story-row">
-            <svg class="story-heart" width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-              <path d="M8 14s-5.5-3.5-5.5-7.5A3.5 3.5 0 0 1 8 4a3.5 3.5 0 0 1 5.5 2.5C13.5 10.5 8 14 8 14z" fill="currentColor"/>
-            </svg>
-            <span class="story-title">You &amp; <span id="story-name">your partner</span></span>
-            <span class="story-session">this session <strong id="together-text">0s</strong></span>
+          <div class="story-avs" aria-hidden="true">
+            <span class="story-av me" id="story-me-av"></span>
+            <span class="story-av them" id="story-them-av"></span>
+            <span class="story-heart-badge">
+              <svg width="8" height="8" viewBox="0 0 16 16" fill="currentColor">
+                <path d="M8 14s-5.5-3.5-5.5-7.5A3.5 3.5 0 0 1 8 4a3.5 3.5 0 0 1 5.5 2.5C13.5 10.5 8 14 8 14z"/>
+              </svg>
+            </span>
           </div>
-          <div class="story-stats" id="story-stats"></div>
+          <div class="story-meta">
+            <div class="story-title">You &amp; <span id="story-name">your partner</span></div>
+            <div class="story-stats" id="story-stats"></div>
+          </div>
+          <div class="story-timer">
+            <span class="story-timer-lbl">Session</span>
+            <strong id="together-text">0s</strong>
+          </div>
         </div>
 
         <!-- Partner now-playing card -->

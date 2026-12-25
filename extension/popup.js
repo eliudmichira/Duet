@@ -993,9 +993,17 @@ function applyConnStatus(cs) {
     text.textContent = lastConnStatus.label || "Reconnecting…";
   } else {
     pill.classList.add("connected");
-    text.textContent = `Live · Room ${currentRoomCode}`;
+    text.textContent = currentRoomCode;
   }
 }
+$("status")?.addEventListener("click", async () => {
+  if (!currentRoomCode) return;
+  try { await navigator.clipboard.writeText(currentRoomCode); } catch {}
+  const t = $("status-text");
+  if (!t) return;
+  t.textContent = "Copied";
+  setTimeout(() => { if (currentRoomCode) applyConnStatus(); }, 1200);
+});
 
 function renderReconnectState(isReconnecting) {
   if (!currentRoomCode) return;
@@ -1096,6 +1104,11 @@ function fmtStoryTime(sec) {
 async function renderStory() {
   const name = (partnerMeta && typeof partnerMeta.name === "string" && partnerMeta.name.trim()) || "";
   $("story-name").textContent = name || "your partner";
+  // Populate paired avatars (you + partner)
+  const meAv = $("story-me-av");
+  const themAv = $("story-them-av");
+  if (meAv) renderAvatarInto(meAv, selectedAvatar || myMeta?.emoji || "av:00", "28px");
+  if (themAv) renderAvatarInto(themAv, partnerMeta?.emoji || "av:01", "28px");
   let entry = null;
   try {
     // Saved rooms keep their tally under the room code, so renames don't
