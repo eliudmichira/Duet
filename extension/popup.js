@@ -1193,6 +1193,16 @@ function renderEmojiGrid() {
     btn.onclick = () => {
       if (pickerMode === "avatar") {
         setAvatar(value);
+      } else if (pickerMode === "chat") {
+        const input = $("chat-input");
+        if (input) {
+          const start = typeof input.selectionStart === "number" ? input.selectionStart : input.value.length;
+          const end = typeof input.selectionEnd === "number" ? input.selectionEnd : input.value.length;
+          const next = (input.value.slice(0, start) + value + input.value.slice(end)).slice(0, MAX_CHAT_LEN);
+          input.value = next;
+          const pos = Math.min(next.length, start + value.length);
+          try { input.focus(); input.setSelectionRange(pos, pos); } catch {}
+        }
       } else {
         sendReactionLocalAndRemote(value);
       }
@@ -1293,6 +1303,8 @@ $("quick-avatars")?.addEventListener("click", (e) => {
 // Listeners
 $("avatar-picker-btn")?.addEventListener("click", () => openEmojiPicker("avatar"));
 $("open-emoji-picker-btn")?.addEventListener("click", () => openEmojiPicker("reaction"));
+$("chat-emoji-btn")?.addEventListener("pointerdown", (e) => e.preventDefault());
+$("chat-emoji-btn")?.addEventListener("click", () => openEmojiPicker("chat"));
 $("emoji-drawer-close")?.addEventListener("click", closeEmojiPicker);
 $("emoji-backdrop")?.addEventListener("click", closeEmojiPicker);
 $("emoji-reset-chip")?.addEventListener("click", () => {

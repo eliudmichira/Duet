@@ -1241,6 +1241,18 @@
       border-radius: 999px;
       transition: transform 0.18s ease, background 0.18s, box-shadow 0.2s;
     }
+    .chat-emoji-btn {
+      position: absolute; right: 26px; bottom: 7px;
+      width: 24px; height: 24px; padding: 0;
+      display: grid; place-items: center;
+      border: none; border-radius: 6px;
+      background: transparent;
+      color: rgba(244,241,234,0.48);
+      cursor: pointer;
+      transition: color .15s, background .15s;
+    }
+    .chat-emoji-btn svg { width: 15px; height: 15px; display: block; }
+    .chat-emoji-btn:hover { color: var(--peach); background: rgba(255,255,255,0.08); }
     .reactions button.ptt-btn {
       display: inline-flex; align-items: center; justify-content: center;
       color: var(--peach); touch-action: none;
@@ -1744,7 +1756,15 @@
 
         <div class="chat-bar" id="chat-bar" style="display:none; margin-top: 12px; position: relative;">
           <div class="chat-log" id="chat-log" role="log" aria-label="Messages" hidden></div>
-          <input type="text" id="chat-input" aria-label="Message your partner" placeholder="Message — it floats across their video" autocomplete="off" spellcheck="false" style="width: 100%; background: rgba(0,0,0,0.25); border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; padding: 10px 32px 10px 12px; color: var(--text); font-size: 12px; outline: none; transition: border 0.2s; box-shadow: var(--recess);" />
+          <input type="text" id="chat-input" aria-label="Message your partner" placeholder="Message — it floats across their video" autocomplete="off" spellcheck="false" style="width: 100%; background: rgba(0,0,0,0.25); border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; padding: 10px 54px 10px 12px; color: var(--text); font-size: 12px; outline: none; transition: border 0.2s; box-shadow: var(--recess);" />
+          <button type="button" class="chat-emoji-btn" id="chat-emoji-btn" title="Insert emoji" aria-label="Insert emoji into message">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="9.5"/>
+              <path d="M8.5 14.5s1.3 2 3.5 2 3.5-2 3.5-2"/>
+              <circle cx="9" cy="10" r="1" fill="currentColor" stroke="none"/>
+              <circle cx="15" cy="10" r="1" fill="currentColor" stroke="none"/>
+            </svg>
+          </button>
           <div style="position: absolute; right: 10px; bottom: 10px; opacity: 0.5; pointer-events: none;">↵</div>
         </div>
 

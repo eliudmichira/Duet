@@ -1139,11 +1139,11 @@
       50% { box-shadow: 0 0 0 6px rgba(255,107,122,0.12), var(--lift-small); }
     }
 
-    /* Recessed input. */
+    /* Recessed input with clean inline emoji-insert trigger. */
     .chat { position: relative; }
     .chat input {
       display: block; width: 100%;
-      padding: 8px 28px 8px 10px;
+      padding: 8px 50px 8px 10px;
       border-radius: 10px;
       border: 1px solid var(--border);
       background: rgba(0,0,0,0.30);
@@ -1155,9 +1155,21 @@
     .chat input::placeholder { color: rgba(244,241,234,0.42); }
     .chat input:focus { border-color: rgba(244,114,182,0.55); }
     .chat input.sent { border-color: rgba(94,226,160,0.7); }
+    .chat .chat-emoji-btn {
+      position: absolute; right: 24px; top: 50%; transform: translateY(-50%);
+      width: 22px; height: 22px; padding: 0;
+      display: grid; place-items: center;
+      border: none; border-radius: 6px;
+      background: transparent;
+      color: rgba(244,241,234,0.48);
+      transition: color .15s, background .15s;
+    }
+    .chat .chat-emoji-btn svg { width: 15px; height: 15px; display: block; }
+    .chat .chat-emoji-btn:hover { color: var(--peach); background: rgba(255,255,255,0.08); }
+    .chat .chat-emoji-btn[aria-expanded="true"] { color: var(--peach); background: rgba(255,138,107,0.16); }
     .chat .hint {
-      position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
-      font-size: 12px; color: rgba(244,241,234,0.4); pointer-events: none;
+      position: absolute; right: 9px; top: 50%; transform: translateY(-50%);
+      font-size: 12px; color: rgba(244,241,234,0.38); pointer-events: none;
     }
 
     /* Emoji drawer: Lifted card popping above the badge. */
@@ -1758,18 +1770,23 @@
       id: "__pp_chat_input", type: "text", maxlength: "140", autocomplete: "off", spellcheck: "false",
       placeholder: "Send a message…", "aria-label": "Message your partner"
     });
-    chat.append(chatInput, el("span", "hint", { text: "↵" }));
+    const chatEmojiBtn = el("button", "chat-emoji-btn", {
+      id: "__pp_chat_emoji_btn", type: "button",
+      title: "Insert emoji", "aria-label": "Insert emoji into message", "aria-expanded": "false"
+    });
+    chatEmojiBtn.innerHTML = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M8.5 14.5s1.3 2 3.5 2 3.5-2 3.5-2"/><circle cx="9" cy="10" r="1" fill="currentColor" stroke="none"/><circle cx="15" cy="10" r="1" fill="currentColor" stroke="none"/></svg>`;
+    chat.append(chatInput, chatEmojiBtn, el("span", "hint", { text: "↵" }));
 
     const log = el("div", "log", { id: "__pp_chat_log", role: "log", "aria-label": "Messages", hidden: "" });
 
     controls.append(readyBtn, pair, tray, log, chat);
 
-    // Emoji drawer.
+    // Emoji drawer (shared by "+" for floating reactions and smiley for inserting into chat).
     const drawer = el("div", "drawer", { id: "__pp_emoji_drawer" });
     const tabs = el("div", "tabs", { role: "tablist" });
     const grid = el("div", "tray grid", { role: "tabpanel" });
     drawer.append(tabs, grid);
-    wireEmojiDrawer(drawer, tabs, grid, moreBtn);
+    wireEmojiDrawer(drawer, tabs, grid, moreBtn, chatEmojiBtn, chatInput);
 
     badge.append(drawer, topbar, controls);
     overlay.appendChild(badge);
@@ -2088,9 +2105,20 @@
     btn.addEventListener("lostpointercapture", end);
   }
 
-  function wireEmojiDrawer(drawer, tabs, grid, moreBtn) {
+  function insertAtCursor(input, text) {
+    const start = typeof input.selectionStart === "number" ? input.selectionStart : input.value.length;
+    const end = typeof input.selectionEnd === "number" ? input.selectionEnd : input.value.length;
+    const next = (input.value.slice(0, start) + text + input.value.slice(end)).slice(0, 140);
+    input.value = next;
+    const pos = Math.min(next.length, start + text.length);
+    try { input.focus(); input.setSelectionRange(pos, pos); } catch {}
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  }
+
+  function wireEmojiDrawer(drawer, tabs, grid, moreBtn, chatEmojiBtn, chatInput) {
     let activeTab = "Recent";
     let recentList = [];
+    let mode = "react"; // "react" (floating reaction) | "insert" (append into message box)
 
     const loadRecents = () => new Promise((resolve) => {
       try {
@@ -2103,6 +2131,14 @@
         });
       } catch { resolve(); }
     });
+
+    const syncButtons = (isOpen) => {
+      const reactOpen = isOpen && mode === "react";
+      const insertOpen = isOpen && mode === "insert";
+      moreBtn.textContent = reactOpen ? "−" : "+";
+      moreBtn.setAttribute("aria-expanded", String(reactOpen));
+      chatEmojiBtn?.setAttribute("aria-expanded", String(insertOpen));
+    };
 
     const renderTabs = () => {
       const names = [];
@@ -2126,10 +2162,16 @@
         return;
       }
       grid.replaceChildren(...list.map((emoji) => {
-        const b = el("button", "key", { type: "button", "aria-label": `Send ${emoji}` });
+        const label = mode === "insert" ? `Insert ${emoji}` : `Send ${emoji}`;
+        const b = el("button", "key", { type: "button", "aria-label": label });
         b.innerHTML = twemojiHtml(emoji);
         b.addEventListener("click", () => {
-          sendEmoji(emoji);
+          if (mode === "insert" && chatInput) {
+            insertAtCursor(chatInput, emoji);
+            recordRecentEmoji(emoji);
+          } else {
+            sendEmoji(emoji);
+          }
           // Re-render Recent so the picked one moves to the front.
           if (activeTab === "Recent") setTimeout(() => { loadRecents().then(() => { renderTabs(); renderGrid(); }); }, 50);
         });
@@ -2137,22 +2179,25 @@
       }));
     };
 
-    moreBtn.addEventListener("click", async () => {
-      const open = drawer.classList.contains("is-open");
-      if (open) {
+    const toggleMode = async (nextMode) => {
+      const isOpen = drawer.classList.contains("is-open");
+      if (isOpen && mode === nextMode) {
         drawer.classList.remove("is-open");
-        moreBtn.textContent = "+";
-        moreBtn.setAttribute("aria-expanded", "false");
-      } else {
-        await loadRecents();
-        activeTab = recentList.length ? "Recent" : "Faces";
-        renderTabs();
-        renderGrid();
-        drawer.classList.add("is-open");
-        moreBtn.textContent = "−";
-        moreBtn.setAttribute("aria-expanded", "true");
+        syncButtons(false);
+        return;
       }
-    });
+      mode = nextMode;
+      await loadRecents();
+      activeTab = recentList.length ? "Recent" : "All";
+      renderTabs();
+      renderGrid();
+      drawer.classList.add("is-open");
+      syncButtons(true);
+    };
+
+    moreBtn.addEventListener("click", () => toggleMode("react"));
+    chatEmojiBtn?.addEventListener("pointerdown", (e) => e.preventDefault()); // keep cursor selection in input
+    chatEmojiBtn?.addEventListener("click", () => toggleMode("insert"));
   }
 
   // Inline chat — Enter sends via the reaction channel (the popup uses the
