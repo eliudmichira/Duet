@@ -10,6 +10,7 @@
   const permText = $("perm-text");
   const allowBtn = $("allow-btn");
   const pttBtn = $("ptt-btn");
+  const pttLabel = $("ptt-label");
   const meterFill = $("meter-fill");
   const timerText = $("timer-text");
   const msgEl = $("msg");
@@ -179,7 +180,7 @@
       clearRecordTimers();
       stopMeter();
       pttBtn.classList.remove("recording");
-      pttBtn.textContent = "Hold to record (or hold Space)";
+      if (pttLabel) pttLabel.textContent = "Hold to test (or hold Space)";
 
       const elapsedSec = Math.min(MAX_DURATION_MS / 1000, Math.max(0.1, (Date.now() - recordStartAt) / 1000));
       const actualMime = recorder.mimeType || mimeType || "audio/webm";
@@ -215,7 +216,7 @@
     recordStartAt = Date.now();
     timerText.textContent = "0.0s";
     pttBtn.classList.add("recording");
-    pttBtn.textContent = "Recording… release to stop";
+    if (pttLabel) pttLabel.textContent = "Recording… release to stop";
     setMsg("Recording…");
     recorder.start(250);
     runMeter();
