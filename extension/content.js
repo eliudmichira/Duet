@@ -825,7 +825,7 @@
     }
     button, input { font: inherit; color: inherit; margin: 0; }
     button { cursor: pointer; }
-    button:focus-visible, input:focus-visible {
+    button:focus-visible, input:focus-visible, .chat-input:focus-visible, .puck:focus-visible {
       outline: 2px solid rgba(139,92,246,0.7); outline-offset: 2px;
     }
     img.twemoji { display: inline-block; width: 1.1em; height: 1.1em; vertical-align: -0.15em; }

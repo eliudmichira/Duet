@@ -941,7 +941,7 @@ function renderDiag(d) {
   // Sync event timeline
   const timeline = $("sync-timeline");
   if (timeline && d.syncEvents && d.syncEvents.length) {
-    const lines = d.syncEvents.slice(-20).map(e => {
+    const rows = d.syncEvents.slice(-20).map(e => {
       const ago = Math.round((now - e.t) / 1000);
       const timeStr = ago < 60 ? `${ago}s ago` : `${Math.round(ago/60)}m ago`;
       const color = e.type.includes("ERROR") || e.type === "DISCONNECT" ? "#ef4444"
@@ -950,12 +950,22 @@ function renderDiag(d) {
         : e.type === "CONNECT" ? "#a78bfa"
         : "rgba(244,241,234,0.5)";
       const detail = e.action ? ` [${e.action}${e.time != null ? ` @${e.time.toFixed(1)}s` : ""}]` : "";
-      return `<div style="color:${color};padding:1px 0;">${e.type}${detail} <span style="color:rgba(244,241,234,0.3);">${timeStr}</span></div>`;
+      const row = document.createElement("div");
+      row.style.cssText = `color:${color};padding:1px 0;`;
+      row.append(document.createTextNode(`${e.type}${detail} `));
+      const ts = document.createElement("span");
+      ts.style.color = "rgba(244,241,234,0.3)";
+      ts.textContent = timeStr;
+      row.appendChild(ts);
+      return row;
     });
-    timeline.innerHTML = lines.join("");
+    timeline.replaceChildren(...rows);
     timeline.scrollTop = timeline.scrollHeight;
   } else if (timeline) {
-    timeline.innerHTML = '<div style="color:rgba(244,241,234,0.3);padding:4px 0;">No sync events yet</div>';
+    const empty = document.createElement("div");
+    empty.style.cssText = "color:rgba(244,241,234,0.3);padding:4px 0;";
+    empty.textContent = "No sync events yet";
+    timeline.replaceChildren(empty);
   }
 }
 
@@ -1150,7 +1160,9 @@ function showMsg(id, type, text) {
 function clearMsg(id) { const el = $(id); el.className = "msg"; el.textContent = ""; }
 function setBtnLoading(id, label) {
   const btn = $(id);
-  btn.innerHTML = `<span class="spinner"></span> ${label}`;
+  const spinner = document.createElement("span");
+  spinner.className = "spinner";
+  btn.replaceChildren(spinner, document.createTextNode(` ${label}`));
   btn.disabled = true;
 }
 function setBtnLabel(id, label) {
