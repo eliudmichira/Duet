@@ -1193,8 +1193,8 @@ function hydrateReactionTray() {
 }
 
 const EMOJI_PACKS = {
-  "Expressive": ["😂", "😮", "😭", "😍", "💀", "🤔", "🥳", "😡", "🙄", "🥺", "🤡", "💩", "😴", "😎", "🤩", "🤯"],
-  "Love & Hearts": ["❤️", "💖", "✨", "🔥", "💯", "🧡", "💛", "💚", "💙", "💜", "🖤", "🤍", "💔", "❣️", "💕", "💞"],
+  "Faces": ["😂", "😮", "😭", "😍", "💀", "🤔", "🥳", "😡", "🙄", "🥺", "🤡", "💩", "😴", "😎", "🤩", "🤯"],
+  "Love": ["❤️", "💖", "✨", "🔥", "💯", "🧡", "💛", "💚", "💙", "💜", "🖤", "🤍", "💔", "❣️", "💕", "💞"],
   "Hands": ["👍", "👊", "👋", "👏", "🙌", "✌️", "🤝", "🙏", "💪", "🤘", "🤟", "🖖", "🖐️", "👌", "🤙", "✍️"],
   "Vibes": ["🎬", "🍿", "🍕", "🍺", "🚀", "🌈", "☀️", "🌙", "🎉", "🎈", "💎", "👾", "🍔", "🍦", "🎸", "🎮"]
 };
@@ -1236,7 +1236,7 @@ const DEFAULT_AVATAR = "👋";
 const RECENTS_KEY = "__duet_emoji_recents";
 const RECENTS_MAX = 12;
 
-let currentEmojiPack = "Expressive";
+let currentEmojiPack = "Faces";
 let selectedAvatar = DEFAULT_AVATAR;
 let pickerMode = "avatar";    // "avatar" or "reaction"
 let recentEmojis = [];        // last picks, newest first
