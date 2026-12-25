@@ -667,7 +667,7 @@ function updatePeerHint(count) {
     el.innerHTML = `<span class="peer-dot connected"></span><span>${msg}</span>`;
     el.classList.add("ready");
     $("control-row").style.display = "flex";
-    $("together-row").style.display = "block";
+    $("together-row").style.display = "flex";
     renderStory();
     $("chat-bar").style.display = "block";
   } else {
