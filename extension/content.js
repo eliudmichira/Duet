@@ -2019,9 +2019,11 @@
   const CHAT_SHOWN = 30;
   function chatRow(item) {
     const row = el("div", `log-row${item.mine ? " mine" : ""}`);
+    const textEl = el("span", "log-text");
+    textEl.innerHTML = twemojiHtml(item.text);
     row.append(
       el("span", "log-who", { text: item.mine ? "You" : (S.partnerName || "Partner") }),
-      el("span", "log-text", { text: item.text })
+      textEl
     );
     return row;
   }
@@ -2105,7 +2107,7 @@
     const renderTabs = () => {
       const names = [];
       if (recentList.length) names.push("Recent");
-      names.push(...Object.keys(EMOJI_PACKS));
+      names.push("All", ...Object.keys(EMOJI_PACKS));
       if (!names.includes(activeTab)) activeTab = names[0];
       tabs.replaceChildren(...names.map((name) => {
         const b = el("button", "tab", { type: "button", role: "tab", "aria-selected": String(name === activeTab), text: name });
@@ -2114,8 +2116,11 @@
       }));
     };
 
+    const allEmojis = () => Array.from(new Set(Object.values(EMOJI_PACKS).flat()));
     const renderGrid = () => {
-      const list = activeTab === "Recent" ? recentList : (EMOJI_PACKS[activeTab] || []);
+      const list = activeTab === "Recent" ? recentList
+        : activeTab === "All" ? allEmojis()
+        : (EMOJI_PACKS[activeTab] || []);
       if (!list.length) {
         grid.replaceChildren(el("div", "empty", { text: "Pick one to get started." }));
         return;
@@ -2531,7 +2536,9 @@
     const avatar = avatarHtml(fromSelf ? myEmoji : S.partnerEmoji, 14);
     if (avatar) { const av = el("span"); av.innerHTML = avatar; who.appendChild(av); }
     who.appendChild(el("span", "", { text: fromSelf ? "You" : (S.partnerName || "Partner") }));
-    inner.append(who, el("span", "bubble-text", { text: trimmed }));
+    const msgEl = el("span", "bubble-text");
+    msgEl.innerHTML = twemojiHtml(trimmed);
+    inner.append(who, msgEl);
     node.appendChild(inner);
 
     ensureUiRoot().appendChild(node);
