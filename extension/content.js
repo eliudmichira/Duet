@@ -161,8 +161,8 @@
 
   // One name per action: "Go to Sam" moves YOU to them; "Bring Sam here"
   // moves THEM to you. The labels never swap meaning.
-  function goToLabel() { return `Go to ${S.partnerName || "partner"}`; }
-  function bringLabel() { return `Bring ${S.partnerName || "partner"} here`; }
+  function goToLabel() { return S.partnerName ? `Go to ${S.partnerName}` : "Go to them"; }
+  function bringLabel() { return S.partnerName ? `Bring ${S.partnerName} here` : "Bring here"; }
 
   // Persist a chosen emoji to the recents list shared with the popup picker
   // (so Recent stays consistent regardless of where you sent the reaction from).
@@ -842,7 +842,7 @@
       --cast: 0 10px 28px rgba(0,0,0,0.45);
       position: relative;
       display: flex; flex-direction: column;
-      width: 264px;
+      width: 280px;
       pointer-events: auto;
       background: var(--surface);
       border: 1px solid var(--border);
@@ -1053,7 +1053,7 @@
     /* Ask card (ready check / follow): Lifted, above the badge. */
     .ask {
       position: relative; overflow: hidden;
-      width: 264px; padding: 10px 12px 12px;
+      width: 280px; padding: 10px 12px 12px;
       pointer-events: auto;
       background: var(--surface);
       border: 1px solid var(--border); border-radius: 14px;
@@ -1117,10 +1117,11 @@
     .key.more { flex: 0 0 32px; color: var(--muted); font-size: 15px; font-weight: 700; }
     .key.more[aria-expanded="true"] { color: var(--text); background: rgba(0,0,0,0.25); box-shadow: var(--recess); }
     .key.ptt {
-      flex: 0 0 34px; display: inline-flex; align-items: center; justify-content: center;
+      flex: 0 0 32px; height: 26px; align-self: center;
+      display: inline-flex; align-items: center; justify-content: center;
       color: var(--peach); touch-action: none;
-      margin-left: 2px;
-      border-radius: 8px;
+      margin: 0 2px 0 3px;
+      border-radius: 7px;
       background: rgba(255,138,107,0.10);
       border: 1px solid rgba(255,138,107,0.22);
       transition: color .15s, background .15s, border-color .15s, box-shadow .15s, transform .12s;
@@ -2307,7 +2308,7 @@
     else if (isAvatarCode(value) && avatarUrl(value))          { kind = "portrait"; key = `a:${value}`; }
     else if (typeof value === "string" && value && value.length <= 4) { kind = "emoji"; key = `e:${value}`; }
     else if (name)                                             { kind = "mono";     key = `m:${Array.from(name)[0].toUpperCase()}`; }
-    else                                                       { kind = "emoji";    key = "e:👤"; }
+    else                                                       { kind = "anon";     key = "anon"; }
     if (slot.dataset.v === key) return;
     slot.dataset.v = key;
     slot.className = `av${kind === "plain" ? " plain" : kind === "mono" ? " mono" : ""}${face && typing ? " typing" : ""}`;
@@ -2320,9 +2321,11 @@
         if (slot.dataset.v !== key) return;
         slot.classList.add("mono");
         if (name) slot.replaceChildren(document.createTextNode(Array.from(name)[0].toUpperCase()));
-        else slot.innerHTML = twemojiHtml("👤");
+        else slot.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="opacity:0.72;color:var(--text)"><circle cx="12" cy="8" r="4"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0Z"/></svg>`;
       }, { once: true });
       slot.replaceChildren(img);
+    } else if (kind === "anon") {
+      slot.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="opacity:0.72;color:var(--text)"><circle cx="12" cy="8" r="4"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0Z"/></svg>`;
     } else if (kind === "mono") {
       slot.replaceChildren(document.createTextNode(key.slice(2)));
     } else {

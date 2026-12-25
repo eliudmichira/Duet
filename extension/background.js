@@ -203,7 +203,7 @@ function computeConnectionStatus(peerCountOverride) {
     return {
       code: "partner_stale",
       severity: "warn",
-      label: `Not hearing from ${who}`,
+      label: who === "partner" ? "No signal" : `${who} silent`,
       detail: `No recent updates from ${who} — they may be offline or need to refresh.`
     };
   }
