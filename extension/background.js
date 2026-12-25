@@ -43,6 +43,7 @@ let roomRef = null;
 let presenceRef = null;
 let metaRef = null;
 let reactionsRef = null;
+let voiceRef = null;
 
 let stateListenerOff = null;
 let presenceListenerOff = null;
@@ -51,6 +52,7 @@ let togListenerOff = null;
 let reactionsListenerOff = null;
 let typingListenerOff = null;
 let readyListenerOff = null;
+let voiceListenerOff = null;
 
 let serverTimeOffset = 0;
 let partnerMeta = null;       // last meta we saw from the partner
@@ -436,7 +438,7 @@ async function joinRoom(roomCode, opts = {}) {
   } catch (err) {
     const msg = err?.message || String(err);
     myUserId = null;
-    roomRef = presenceRef = metaRef = reactionsRef = null;
+    roomRef = presenceRef = metaRef = reactionsRef = voiceRef = null;
     if (!currentRoom) disconnectFirebase();
     if (/PERMISSION_DENIED/i.test(msg)) {
       return { error: "Firebase rules rejected the join. Re-paste the rules from the README." };
@@ -466,6 +468,7 @@ function setRoomRefs(roomCode) {
   presenceRef  = db.ref(`presence/${roomCode}/${myUserId}`);
   metaRef      = db.ref(`rooms/${roomCode}/meta/${myUserId}`);
   reactionsRef = db.ref(`rooms/${roomCode}/reactions`);
+  voiceRef     = db.ref(`rooms/${roomCode}/voice`);
 }
 
 // Per-user nodes the server should drop if this client vanishes without
@@ -643,13 +646,140 @@ function attachListeners(roomCode) {
     onReadyCheckChange().catch(() => {});
   });
   readyListenerOff = () => rcRef.off("value", rcHandler);
+
+  // Push-to-talk voice clips (Option A: presence-gated, auto-deleted after play / 15s)
+  const vRef = db.ref(`rooms/${roomCode}/voice`);
+  const vHandler = vRef.on("child_added", (snap) => {
+    const clip = snap.val();
+    if (!clip || clip.from === myUserId) return;
+    if (typeof clip.at !== "number" || serverNow() - clip.at > 15000) {
+      snap.ref.remove().catch(() => {});
+      return;
+    }
+    playIncomingVoice(snap.ref, clip).catch(() => {});
+  });
+  voiceListenerOff = () => vRef.off("child_added", vHandler);
 }
 
 function detachListeners() {
-  for (const off of [stateListenerOff, presenceListenerOff, metaListenerOff, togListenerOff, reactionsListenerOff, typingListenerOff, readyListenerOff]) {
+  for (const off of [stateListenerOff, presenceListenerOff, metaListenerOff, togListenerOff, reactionsListenerOff, typingListenerOff, readyListenerOff, voiceListenerOff]) {
     try { off?.(); } catch {}
   }
-  stateListenerOff = presenceListenerOff = metaListenerOff = togListenerOff = reactionsListenerOff = typingListenerOff = readyListenerOff = null;
+  stateListenerOff = presenceListenerOff = metaListenerOff = togListenerOff = reactionsListenerOff = typingListenerOff = readyListenerOff = voiceListenerOff = null;
+}
+
+// ── Push-to-talk Voice Clips (Chrome offscreen document) ────
+const VOICE_MAX_BASE64 = 80000;
+let offscreenPromise = null;
+let voicePlaying = false;
+
+async function ensureOffscreen() {
+  if (typeof chrome.offscreen?.createDocument !== "function") {
+    throw new Error("Voice clips require Chrome offscreen documents.");
+  }
+  if (typeof chrome.offscreen.hasDocument === "function") {
+    if (await chrome.offscreen.hasDocument()) return;
+  } else if (typeof clients?.matchAll === "function") {
+    const url = chrome.runtime.getURL("voice-offscreen.html");
+    const matched = await clients.matchAll();
+    if (matched.some((c) => c.url === url)) return;
+  }
+  if (!offscreenPromise) {
+    offscreenPromise = chrome.offscreen.createDocument({
+      url: "voice-offscreen.html",
+      reasons: ["USER_MEDIA", "AUDIO_PLAYBACK"],
+      justification: "Record and play short push-to-talk voice clips for Duet."
+    }).catch((err) => {
+      if (!/single offscreen document/i.test(err?.message || "")) throw err;
+    }).finally(() => { offscreenPromise = null; });
+  }
+  await offscreenPromise;
+}
+
+function openMicSetupPage() {
+  chrome.tabs.create({ url: chrome.runtime.getURL("voice-mic.html") }).catch(() => {});
+}
+
+function broadcastVoiceState(extra = {}) {
+  const msg = { type: "VOICE_STATUS", playing: voicePlaying, ...extra };
+  broadcastToVideoTabs(msg);
+  chrome.runtime.sendMessage({ type: "POPUP_VOICE", playing: voicePlaying, ...extra }).catch(() => {});
+}
+
+async function sendVoiceClip({ audio, mime, dur }) {
+  if (!voiceRef || !myUserId || !currentRoom) return { error: "Not in a room." };
+  if (!fbConnected) return { error: "Reconnecting — voice clip not sent." };
+  if (typeof audio !== "string" || !audio.length || audio.length > VOICE_MAX_BASE64) {
+    return { error: "Voice clip is too large (max 10s)." };
+  }
+  const clipRef = voiceRef.push();
+  try {
+    await clipRef.set({
+      from: myUserId,
+      at: firebase.database.ServerValue.TIMESTAMP,
+      audio,
+      mime: String(mime || "audio/webm;codecs=opus").slice(0, 64),
+      dur: Math.min(15, Math.max(0.1, Number(dur) || 0.1))
+    });
+    // Fallback cleanup if the partner disconnects before deleting it.
+    setTimeout(() => { clipRef.remove().catch(() => {}); }, 15000);
+    recordOk("sendVoiceClip");
+    return { ok: true };
+  } catch (err) {
+    recordErr("sendVoiceClip", err);
+    return { error: err?.message || "Couldn't send voice clip." };
+  }
+}
+
+async function playIncomingVoice(clipRef, clip) {
+  voicePlaying = true;
+  broadcastVoiceState({ dur: clip.dur || 0 });
+  try {
+    await ensureOffscreen();
+    await chrome.runtime.sendMessage({
+      target: "offscreen",
+      type: "OFFSCREEN_PLAY_CLIP",
+      audio: clip.audio,
+      mime: clip.mime || "audio/webm;codecs=opus"
+    });
+  } catch (err) {
+    dlog("[Duet] playIncomingVoice error:", err?.message || err);
+  } finally {
+    clipRef.remove().catch(() => {});
+    voicePlaying = false;
+    broadcastVoiceState();
+  }
+}
+
+async function startVoiceRecord() {
+  if (!currentRoom || !myUserId) return { error: "Join a room first." };
+  if (!fbConnected) return { error: "Reconnecting — try again in a moment." };
+  try {
+    await ensureOffscreen();
+  } catch (err) {
+    return { error: err?.message || "Voice clips aren't supported in this browser." };
+  }
+  try {
+    const res = await chrome.runtime.sendMessage({ target: "offscreen", type: "OFFSCREEN_START_REC" });
+    if (res?.error === "mic_denied") {
+      openMicSetupPage();
+      return { error: "Allow mic access in the tab that opened, then try again.", openedSetup: true };
+    }
+    return res || { error: "Couldn't start recording." };
+  } catch (err) {
+    return { error: err?.message || "Couldn't start recording." };
+  }
+}
+
+async function stopAndSendVoice() {
+  try {
+    const res = await chrome.runtime.sendMessage({ target: "offscreen", type: "OFFSCREEN_STOP_REC" });
+    if (res?.error) return res;
+    if (!res?.ok || !res.audio) return { error: "No audio captured." };
+    return await sendVoiceClip(res);
+  } catch (err) {
+    return { error: err?.message || "Couldn't stop recording." };
+  }
 }
 
 // ── Peer-count transitions (auto-resync + together-timer) ──
@@ -1573,6 +1703,7 @@ async function injectIntoOpenTabs() {
 
 // ── Message Router ──────────────────────────────────────────
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+  if (message?.target === "offscreen") return false;
   (async () => {
     try {
       // Wait for session restore before processing ANY message. A failed
@@ -1667,6 +1798,17 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
 
         case "SEND_REACTION":
           await pushReaction(message.emoji);
+          sendResponse({ ok: true });
+          break;
+
+        case "VOICE_START":   sendResponse(await startVoiceRecord()); break;
+        case "VOICE_STOP":    sendResponse(await stopAndSendVoice()); break;
+        case "VOICE_RECORDED":
+          if (message.ok && message.audio) sendResponse(await sendVoiceClip(message));
+          else sendResponse({ ok: false, error: message.error || "no_audio" });
+          break;
+        case "VOICE_OPEN_SETUP":
+          openMicSetupPage();
           sendResponse({ ok: true });
           break;
 

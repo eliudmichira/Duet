@@ -409,6 +409,58 @@ $("reactions-tray").addEventListener("click", (e) => {
   btn.classList.add("flash");
 });
 
+// Push-to-talk mic button (hold to record up to 10s, release to send)
+(() => {
+  const btn = $("ptt-btn");
+  if (!btn) return;
+  let activeId = null;
+  let recording = false;
+  const setNote = (text, isErr = false) => {
+    const el = $("room-msg");
+    if (!el) return;
+    el.textContent = text || "";
+    el.className = isErr ? "msg error" : "msg";
+  };
+  const stop = async () => {
+    if (!recording) return;
+    recording = false;
+    btn.classList.remove("recording");
+    try {
+      const res = await chrome.runtime.sendMessage({ type: "VOICE_STOP" });
+      if (res?.ok) setNote("Voice clip sent");
+      else if (res?.error && res.error !== "not_recording" && res.error !== "too_short") setNote(res.error, true);
+    } catch {}
+  };
+  btn.addEventListener("pointerdown", async (e) => {
+    if (recording) return;
+    activeId = e.pointerId;
+    try { btn.setPointerCapture(e.pointerId); } catch {}
+    recording = true;
+    btn.classList.add("recording");
+    try {
+      const res = await chrome.runtime.sendMessage({ type: "VOICE_START" });
+      if (!res?.ok) {
+        recording = false;
+        btn.classList.remove("recording");
+        if (res?.error) setNote(res.error, true);
+      } else {
+        setNote("Recording… release to send");
+      }
+    } catch {
+      recording = false;
+      btn.classList.remove("recording");
+    }
+  });
+  const end = (e) => {
+    if (activeId !== null && e.pointerId !== activeId) return;
+    activeId = null;
+    stop();
+  };
+  btn.addEventListener("pointerup", end);
+  btn.addEventListener("pointercancel", end);
+  btn.addEventListener("lostpointercapture", end);
+})();
+
 const MAX_CHAT_LEN = 140;
 $("chat-input").addEventListener("keydown", (e) => {
   if (e.key !== "Enter") return;
@@ -866,6 +918,16 @@ chrome.runtime.onMessage.addListener((msg) => {
       while (log.childElementCount > 30) log.firstElementChild.remove();
       log.hidden = false;
       log.scrollTop = log.scrollHeight;
+    }
+  } else if (msg.type === "POPUP_VOICE") {
+    const el = $("room-msg");
+    if (el && currentRoomCode) {
+      if (msg.playing) {
+        el.textContent = `🎙 ${lastPartnerName() || "Partner"} is talking…`;
+        el.className = "msg";
+      } else if (el.textContent.startsWith("🎙 ")) {
+        el.textContent = "";
+      }
     }
   } else if (msg.type === "POPUP_TOGETHER") {
     togetherInfo = msg.together || { since: null, total: 0 };

@@ -1241,6 +1241,12 @@
       border-radius: 999px;
       transition: transform 0.18s ease, background 0.18s, box-shadow 0.2s;
     }
+    .reactions button.ptt-btn { color: var(--peach); touch-action: none; }
+    .reactions button.ptt-btn.recording {
+      background: linear-gradient(135deg, #ff5e73, #f43f5e);
+      color: #fff;
+      box-shadow: 0 0 0 3px rgba(255,107,122,0.3);
+    }
     .reactions button:hover {
       background: linear-gradient(180deg, rgba(255,255,255,0.10) 0%, rgba(255,255,255,0.04) 100%);
       transform: scale(1.18) translateY(-1px);
@@ -1711,6 +1717,7 @@
             <button data-emoji="😮" aria-label="Send surprised reaction">😮</button>
             <button data-emoji="🔥" aria-label="Send fire reaction">🔥</button>
             <button id="open-emoji-picker-btn" title="More emojis" aria-label="Open full emoji picker">+</button>
+            <button id="ptt-btn" class="ptt-btn" type="button" title="Hold to talk (max 10s)" aria-label="Hold to send a voice clip">🎙</button>
           </div>
         </div>
 

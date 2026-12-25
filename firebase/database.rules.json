@@ -57,6 +57,19 @@
           }
         },
 
+        "voice": {
+          "$clipId": {
+            ".write": "!newData.exists() || (!data.exists() && root.child('rooms/' + $roomId + '/created').exists() && root.child('presence/' + $roomId + '/' + newData.child('from').val()).exists())",
+            ".validate": "newData.hasChildren(['from', 'at', 'audio']) && newData.child('audio').isString() && newData.child('audio').val().length > 0 && newData.child('audio').val().length <= 80000",
+            "from":  { ".validate": "newData.isString() && newData.val().length <= 32" },
+            "at":    { ".validate": "newData.isNumber() && newData.val() === now" },
+            "audio": { ".validate": "newData.isString()" },
+            "mime":  { ".validate": "newData.isString() && newData.val().length <= 64" },
+            "dur":   { ".validate": "newData.isNumber() && newData.val() > 0 && newData.val() <= 15" },
+            "$other": { ".validate": false }
+          }
+        },
+
         "together": {
           ".write": "!newData.exists() || root.child('rooms/' + $roomId + '/created').exists()",
           "since": { ".validate": "newData.isNumber() && (newData.val() === now || newData.val() === data.val())" },
@@ -116,36 +129,6 @@
           ".write": "$roomId.length === 6 && (!newData.exists() || root.child('rooms/' + $roomId + '/created').exists())",
           ".validate": "$userId.length <= 32 && newData.hasChildren(['joined'])",
           "joined": { ".validate": "newData.isNumber() && newData.val() === now" },
-          "$other": { ".validate": false }
-        }
-      }
-    },
-
-    "voiceMembers": {
-      ".read": false,
-      ".write": false,
-      "$roomId": {
-        "$slot": {
-          ".read": "auth != null && $roomId.length === 6",
-          ".write": "auth != null && $roomId.length === 6 && ($slot === 'a' || $slot === 'b') && (!data.exists() || data.val() === auth.uid) && (!newData.exists() || newData.val() === auth.uid)",
-          ".validate": "newData.isString() && newData.val().length <= 128"
-        }
-      }
-    },
-
-    "voice": {
-      ".read": false,
-      ".write": false,
-      "$roomId": {
-        ".read": "auth != null && $roomId.length === 6 && (root.child('voiceMembers/' + $roomId + '/a').val() === auth.uid || root.child('voiceMembers/' + $roomId + '/b').val() === auth.uid)",
-        "$clipId": {
-          ".write": "auth != null && $roomId.length === 6 && (root.child('voiceMembers/' + $roomId + '/a').val() === auth.uid || root.child('voiceMembers/' + $roomId + '/b').val() === auth.uid) && (!data.exists() || !newData.exists())",
-          ".validate": "newData.hasChildren(['from', 'at', 'audio']) && newData.child('from').val() === auth.uid && newData.child('at').val() === now && newData.child('audio').isString() && newData.child('audio').val().length > 0 && newData.child('audio').val().length <= 80000",
-          "from":  { ".validate": "newData.isString()" },
-          "at":    { ".validate": "newData.isNumber()" },
-          "audio": { ".validate": "newData.isString()" },
-          "mime":  { ".validate": "newData.isString() && newData.val().length <= 64" },
-          "dur":   { ".validate": "newData.isNumber() && newData.val() > 0 && newData.val() <= 15" },
           "$other": { ".validate": false }
         }
       }

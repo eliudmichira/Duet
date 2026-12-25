@@ -1110,6 +1110,13 @@
     .key:active { transform: none; background: rgba(0,0,0,0.25); box-shadow: var(--recess); }
     .key.more { flex: 0 0 32px; color: var(--muted); font-size: 15px; font-weight: 700; }
     .key.more[aria-expanded="true"] { color: var(--text); background: rgba(0,0,0,0.25); box-shadow: var(--recess); }
+    .key.ptt { flex: 0 0 32px; font-size: 14px; color: var(--peach); touch-action: none; }
+    .key.ptt.is-recording {
+      color: #fff;
+      background: linear-gradient(135deg, #ff5e73, #f43f5e);
+      border-color: rgba(255,107,122,0.7);
+      box-shadow: 0 0 0 3px rgba(255,107,122,0.28), var(--lift-small);
+    }
 
     /* Recessed input. */
     .chat { position: relative; }
@@ -1720,7 +1727,9 @@
       tray.appendChild(key);
     }
     const moreBtn = el("button", "key more", { id: "__pp_more_emojis", type: "button", title: "More emojis", "aria-label": "Open emoji picker", "aria-expanded": "false", text: "+" });
-    tray.appendChild(moreBtn);
+    const pttBtn = el("button", "key ptt", { id: "__pp_ptt_btn", type: "button", title: "Hold to talk (max 10s)", "aria-label": "Hold to send a voice clip", text: "🎙" });
+    wirePttButton(pttBtn);
+    tray.append(moreBtn, pttBtn);
 
     const chat = el("div", "chat");
     const chatInput = el("input", "", {
@@ -2018,6 +2027,43 @@
 
   // Tabbed categories + grid + Recent (shared with the popup picker via the
   // same chrome.storage key). Opens/closes on the "+" key.
+  function wirePttButton(btn) {
+    let activeId = null;
+    let recording = false;
+    const stop = async () => {
+      if (!recording) return;
+      recording = false;
+      btn.classList.remove("is-recording");
+      const res = await safeSend({ type: "VOICE_STOP" });
+      if (res?.ok) showToast("__pp_voice_toast", "system", [el("span", "", { text: "Voice clip sent" })], 1800);
+      else if (res?.error && res.error !== "not_recording" && res.error !== "too_short") {
+        showToast("__pp_voice_toast", "system", [el("span", "", { text: res.error })], 3200);
+      }
+    };
+    btn.addEventListener("pointerdown", async (e) => {
+      e.stopPropagation();
+      if (recording) return;
+      activeId = e.pointerId;
+      try { btn.setPointerCapture(e.pointerId); } catch {}
+      recording = true;
+      btn.classList.add("is-recording");
+      const res = await safeSend({ type: "VOICE_START" });
+      if (!res?.ok) {
+        recording = false;
+        btn.classList.remove("is-recording");
+        if (res?.error) showToast("__pp_voice_toast", "system", [el("span", "", { text: res.error })], 3800);
+      }
+    });
+    const end = (e) => {
+      if (activeId !== null && e.pointerId !== activeId) return;
+      activeId = null;
+      stop();
+    };
+    btn.addEventListener("pointerup", end);
+    btn.addEventListener("pointercancel", end);
+    btn.addEventListener("lostpointercapture", end);
+  }
+
   function wireEmojiDrawer(drawer, tabs, grid, moreBtn) {
     let activeTab = "Recent";
     let recentList = [];
@@ -2507,6 +2553,12 @@
         } else if (prevPeerCount >= 2 && nextPeerCount < 2) {
           showPresenceToast(`${S.partnerName || "Partner"} left the room`, "leave");
         }
+      }
+    } else if (message.type === "VOICE_STATUS") {
+      if (frameOwnsBadge && message.playing) {
+        const who = S.partnerName || "Partner";
+        const ms = Math.min(14000, Math.max(2500, ((message.dur || 3) * 1000) + 800));
+        showToast("__pp_voice_toast", "system", [el("span", "", { text: `🎙 ${who} is talking…` })], ms);
       }
     } else if (message.type === "RECONNECT_STATUS") {
       const connPatch = message.connStatus !== undefined ? { connStatus: message.connStatus } : {};
