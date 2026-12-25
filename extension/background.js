@@ -172,8 +172,15 @@ function computeConnectionStatus(peerCountOverride) {
         : "Can't reach Duet's sync server — your network may be blocking WebSockets. Try another network or mobile data."
     };
   }
-  const selfSilent = primaryTabId == null || !lastTabInfoTime || (Date.now() - lastTabInfoTime) > 15000;
-  if (selfSilent) {
+  if (primaryTabId == null) {
+    return {
+      code: "self_silent",
+      severity: "warn",
+      label: "Open a video",
+      detail: "Already open? Refresh that tab."
+    };
+  }
+  if (!lastTabInfoTime || (Date.now() - lastTabInfoTime) > 15000) {
     return {
       code: "self_silent",
       severity: "warn",
