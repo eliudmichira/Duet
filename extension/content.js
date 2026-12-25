@@ -1110,12 +1110,19 @@
     .key:active { transform: none; background: rgba(0,0,0,0.25); box-shadow: var(--recess); }
     .key.more { flex: 0 0 32px; color: var(--muted); font-size: 15px; font-weight: 700; }
     .key.more[aria-expanded="true"] { color: var(--text); background: rgba(0,0,0,0.25); box-shadow: var(--recess); }
-    .key.ptt { flex: 0 0 32px; font-size: 14px; color: var(--peach); touch-action: none; }
+    .key.ptt { flex: 0 0 32px; display: inline-flex; align-items: center; justify-content: center; color: var(--peach); touch-action: none; transition: color .15s, background .15s, box-shadow .15s, transform .12s; }
+    .key.ptt svg { width: 15px; height: 15px; display: block; }
+    .key.ptt:hover { color: #fff; background: rgba(255,138,107,0.16); border-color: rgba(255,138,107,0.35); }
     .key.ptt.is-recording {
       color: #fff;
       background: linear-gradient(135deg, #ff5e73, #f43f5e);
-      border-color: rgba(255,107,122,0.7);
+      border-color: rgba(255,107,122,0.75);
       box-shadow: 0 0 0 3px rgba(255,107,122,0.28), var(--lift-small);
+      animation: duet-ptt-pulse 1.1s ease-in-out infinite;
+    }
+    @keyframes duet-ptt-pulse {
+      0%, 100% { box-shadow: 0 0 0 3px rgba(255,107,122,0.28), var(--lift-small); }
+      50% { box-shadow: 0 0 0 6px rgba(255,107,122,0.12), var(--lift-small); }
     }
 
     /* Recessed input. */
@@ -1727,7 +1734,8 @@
       tray.appendChild(key);
     }
     const moreBtn = el("button", "key more", { id: "__pp_more_emojis", type: "button", title: "More emojis", "aria-label": "Open emoji picker", "aria-expanded": "false", text: "+" });
-    const pttBtn = el("button", "key ptt", { id: "__pp_ptt_btn", type: "button", title: "Hold to talk (max 10s)", "aria-label": "Hold to send a voice clip", text: "🎙" });
+    const pttBtn = el("button", "key ptt", { id: "__pp_ptt_btn", type: "button", title: "Hold to talk (max 10s)", "aria-label": "Hold to send a voice clip" });
+    pttBtn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5.5 10.5a6.5 6.5 0 0 0 13 0"/><path d="M12 17v4"/><path d="M8.5 21h7"/></svg>`;
     wirePttButton(pttBtn);
     tray.append(moreBtn, pttBtn);
 
@@ -2558,7 +2566,7 @@
       if (frameOwnsBadge && message.playing) {
         const who = S.partnerName || "Partner";
         const ms = Math.min(14000, Math.max(2500, ((message.dur || 3) * 1000) + 800));
-        showToast("__pp_voice_toast", "system", [el("span", "", { text: `🎙 ${who} is talking…` })], ms);
+        showToast("__pp_voice_toast", "system", [el("span", "", { text: `${who} is talking…` })], ms);
       }
     } else if (message.type === "RECONNECT_STATUS") {
       const connPatch = message.connStatus !== undefined ? { connStatus: message.connStatus } : {};

@@ -923,9 +923,9 @@ chrome.runtime.onMessage.addListener((msg) => {
     const el = $("room-msg");
     if (el && currentRoomCode) {
       if (msg.playing) {
-        el.textContent = `🎙 ${lastPartnerName() || "Partner"} is talking…`;
+        el.textContent = `${lastPartnerName() || "Partner"} is talking…`;
         el.className = "msg";
-      } else if (el.textContent.startsWith("🎙 ")) {
+      } else if (el.textContent.endsWith(" is talking…")) {
         el.textContent = "";
       }
     }
