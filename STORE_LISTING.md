@@ -62,6 +62,9 @@ single-purpose of the extension. Use these answers verbatim.
 ### `storage`
 > Used to keep the user's display name and avatar, current room code, saved rooms, badge position, and a local "watched together" tally across browser sessions; session storage keeps the current room's chat history until the browser closes. None of this storage is uploaded.
 
+### `offscreen`
+> Required in Chrome Manifest V3 to record and play short push-to-talk voice clips (max 10s Opus audio) in an isolated extension document, so Duet only asks for microphone permission once for the extension instead of on every video website. Clips are deleted right after playback (or within ~15 seconds).
+
 ### `tabs`
 > Used to identify which tab contains the active video player so that sync events from the Firebase realtime database are routed to the correct tab. Used only after the user has created or joined a room.
 
@@ -81,10 +84,10 @@ single-purpose of the extension. Use these answers verbatim.
 Tick these in the dashboard's "Privacy practices" tab:
 - ☑ Personally identifiable information (display name the user chooses)
 - ☑ Web history (URL and title of the page the user is watching, transmitted only while inside a room and only to the other partner)
-- ☑ User communications (chat messages and reactions typed into Duet, delivered only to the partner)
+- ☑ User communications (chat messages, reactions, and optional push-to-talk voice clips sent inside Duet, delivered only to the partner)
 
 For each, the disclosure should say:
-> Transmitted only while the user is actively inside a sync room, only to a developer-managed Firebase Realtime Database, and only for the purpose of delivering sync events to the user's partner. Not sold, not transferred to any third party, not analyzed or retained by the extension developer. Messages are deleted about 6 seconds after delivery; names and page info are removed when the user leaves; idle rooms are automatically deleted by a daily cleanup job after 7 days (90 days for a saved room).
+> Transmitted only while the user is actively inside a sync room, only to a developer-managed Firebase Realtime Database, and only for the purpose of delivering sync events to the user's partner. Not sold, not transferred to any third party, not analyzed or retained by the extension developer. Messages are deleted about 6 seconds after delivery; optional push-to-talk voice clips (max 10s) are deleted right after playback or within ~15 seconds; names and page info are removed when the user leaves; idle rooms are automatically deleted by a daily cleanup job after 7 days (90 days for a saved room).
 
 ---
 

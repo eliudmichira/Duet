@@ -482,7 +482,7 @@
 
   <div class="hero-block">
     <h1>Privacy <em>Policy</em></h1>
-    <p>Last updated: December 22, 2026</p>
+    <p>Last updated: December 25, 2026</p>
   </div>
 
   <div class="callout">
@@ -537,6 +537,10 @@
             <td>Delivered to your partner; auto-deleted from the database 6 seconds after they're sent</td>
           </tr>
           <tr>
+            <td>Push-to-talk voice clips (Chrome)</td>
+            <td>Recorded only while holding the mic button (max 10s Opus audio); auto-deleted right after playback or within ~15 seconds</td>
+          </tr>
+          <tr>
             <td>Randomly generated session user ID</td>
             <td>Lets us tell your events apart from your partner's</td>
           </tr>
@@ -556,6 +560,7 @@
       <ul>
         <li><strong>Presence records</strong> — deleted automatically when you close the tab or disconnect, typically within 60 seconds.</li>
         <li><strong>Reactions and chat messages</strong> — deleted automatically about 6 seconds after they're sent.</li>
+        <li><strong>Push-to-talk voice clips</strong> — recorded only while holding the mic button (max 10s), deleted automatically right after playback or within ~15 seconds.</li>
         <li><strong>Room state</strong> — retained while at least one partner is active. For unsaved rooms, the entire room record is removed when the last partner leaves. A room two people have met in is saved so you can come back to the same code; it keeps only its playback position, shared watch-time counter, and a <code>paired</code> flag (never names or messages, which are removed when you leave). A scheduled daily cleanup job deletes unsaved rooms idle for <strong>7 days</strong> and saved rooms idle for <strong>90 days</strong>.</li>
         <li><strong>Ready checks</strong> ("Both ready?") — a short-lived record of who pressed ready, removed a few seconds after the countdown or when cancelled.</li>
       </ul>
@@ -588,6 +593,10 @@
       <div class="perm-item">
         <span class="perm-badge">storage</span>
         <p>Saves your display name and current room locally so you don't have to retype them.</p>
+      </div>
+      <div class="perm-item">
+        <span class="perm-badge">offscreen</span>
+        <p>Used on Chrome to record and play short push-to-talk voice clips in an isolated extension page without asking for microphone permission on individual video websites.</p>
       </div>
       <div class="perm-item">
         <span class="perm-badge">tabs</span>

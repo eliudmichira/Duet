@@ -1,6 +1,6 @@
 # Duet — Privacy Policy
 
-_Last updated: 2026-12-22_
+_Last updated: 2026-12-25_
 
 Duet is a browser extension that synchronizes play, pause, and seek events
 for two people watching the same video. This document describes exactly
@@ -33,6 +33,7 @@ The extension transmits **nothing** until you click **Create a room** or
 | Active video's `currentTime`, `duration`, `paused`, `playbackRate` | Drives the actual sync |
 | Display name and avatar emoji you choose | Labels your actions to your partner ("Alice paused") |
 | Reactions and short chat messages you send | Delivered to your partner; auto-deleted from the database 6 seconds after they're sent |
+| Push-to-talk voice clips you record (Chrome) | Delivered to your partner only while you hold the mic button (max 10s Opus audio, <= 80 KB base64); auto-deleted right after playback or within ~15 seconds |
 | A randomly generated user ID for the current session | Lets us tell your events apart from your partner's |
 
 The extension does **not** read or transmit form contents, passwords,
@@ -53,6 +54,9 @@ Within the database, all data lives under the room code. Lifetime:
   within 60 seconds.
 - **Reactions and chat messages** are deleted automatically about 6
   seconds after they're sent.
+- **Push-to-talk voice clips** (recorded only while holding the mic
+  button, max 10s) are deleted automatically right after your partner's
+  browser plays them, or within ~15 seconds if not delivered.
 - **Room state** (last-known playback position, partner metadata) is
   retained while at least one partner is active. For unsaved rooms, the
   entire room record is removed when the last partner leaves. A room two
@@ -98,6 +102,9 @@ the extension.
 
 - **`storage`** — Save your display name and current room locally so you
   don't have to retype them.
+- **`offscreen`** (Chrome) — Record and play short push-to-talk voice clips
+  in an isolated extension page without asking for microphone access on
+  individual video websites.
 - **`tabs`** — Identify which tab the video is in so play/pause events go
   to the right place.
 - **`scripting`** + **`webNavigation`** — Inject the sync logic into every
