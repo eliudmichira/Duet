@@ -785,12 +785,21 @@ function renderPartnerCard() {
     return;
   }
 
-  // Stale (15-30s) — show data but flag the slowness so the user knows the
-  // numbers below might be a few seconds behind reality.
+  // Stale (15-30s) — show data plus a distinct warm peach slow badge
+  // (color + dot + text) so lag stands out from the hostname.
   const hostText = partnerMeta.hostname || "—";
-  $("partner-host").textContent = fresh.state === "stale"
-    ? `${hostText} · slow…`
-    : hostText;
+  const hostEl = $("partner-host");
+  const hostName = document.createElement("span");
+  hostName.className = "partner-host-name";
+  hostName.textContent = hostText;
+  if (fresh.state === "stale") {
+    const slow = document.createElement("span");
+    slow.className = "host-slow";
+    slow.textContent = "slow";
+    hostEl.replaceChildren(hostName, slow);
+  } else {
+    hostEl.replaceChildren(hostName);
+  }
   $("partner-title").textContent = partnerMeta.videoTitle || partnerMeta.pageTitle || "Untitled video";
   // Personalize the label if the partner has set a name.
   const labelEl = $("partner-label-text");
@@ -803,9 +812,13 @@ function renderPartnerCard() {
 
   const cur = partnerMeta.currentTime || 0;
   const dur = partnerMeta.duration || 0;
+  const isIdleZero = dur <= 0 && cur <= 0;
   const pct = dur > 0 ? Math.min(100, (cur / dur) * 100) : 0;
   $("partner-time-fill").style.transform = `scaleX(${pct / 100})`;
-  $("partner-time-text").textContent = dur > 0 ? `${fmtTime(cur)} / ${fmtTime(dur)}` : fmtTime(cur);
+  $("partner-time-fill").parentElement?.classList.toggle("is-idle", isIdleZero);
+  $("partner-time-text").textContent = dur > 0
+    ? `${fmtTime(cur)} / ${fmtTime(dur)}`
+    : (isIdleZero ? "Waiting for playback" : fmtTime(cur));
 
   // Mismatch warning only when we have valid URLs on both sides.
   const mismatch = myMeta && myMeta.url && partnerMeta.url &&
@@ -1130,7 +1143,7 @@ async function renderStory() {
   const seconds = entry?.seconds || 0;
   const nights = entry?.days ? Object.keys(entry.days).length : 0;
   $("story-stats").textContent = seconds < 60
-    ? "Your story starts tonight."
+    ? (currentSeconds() >= 60 ? "Together right now." : "Your story starts tonight.")
     : `${fmtStoryTime(seconds)} watched together · ${nights} ${nights === 1 ? "night" : "nights"}`;
 }
 chrome.storage.onChanged.addListener((changes, area) => {

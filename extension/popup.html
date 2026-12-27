@@ -326,6 +326,13 @@
     .status:hover { border-color: rgba(244,114,182,0.38); background: rgba(255,255,255,0.075); }
     .status:active { transform: scale(0.97); }
     .status[hidden] { display: none; }
+    .status .copy-ico {
+      width: 11px; height: 11px;
+      color: var(--muted-2);
+      flex-shrink: 0;
+      transition: color 0.15s ease;
+    }
+    .status:hover .copy-ico { color: var(--peach); }
     .dot {
       width: 7px; height: 7px;
       border-radius: 50%;
@@ -787,7 +794,7 @@
       display: flex;
       align-items: center;
       flex-shrink: 0;
-      width: 48px;
+      width: 50px;
       height: 28px;
     }
     .story-av {
@@ -804,15 +811,15 @@
     }
     .story-av img { width: 100%; height: 100%; object-fit: cover; display: block; }
     .story-av img.twemoji { width: 16px; height: 16px; vertical-align: 0; }
-    .story-av.them { margin-left: -8px; }
+    .story-av.them { margin-left: -6px; }
     .story-heart-badge {
       position: absolute;
-      left: 50%; bottom: -2px;
+      left: 50%; bottom: -4px;
       transform: translateX(-50%);
-      width: 14px; height: 14px;
+      width: 13px; height: 13px;
       border-radius: 50%;
       background: #1a1224;
-      border: 1px solid rgba(244,114,182,0.45);
+      border: 1px solid rgba(244,114,182,0.5);
       display: grid; place-items: center;
       color: var(--rose);
       box-shadow: 0 0 8px rgba(244,114,182,0.5);
@@ -888,8 +895,26 @@
     .partner-host {
       font-size: 10px; font-weight: 600; color: var(--muted);
       font-family: 'JetBrains Mono', monospace;
-      flex: 1; min-width: 0; text-align: right;
+      flex: 1; min-width: 0;
+      display: inline-flex; align-items: center; justify-content: flex-end; gap: 5px;
+      overflow: hidden; white-space: nowrap;
+    }
+    .partner-host-name {
       overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .host-slow {
+      flex-shrink: 0;
+      display: inline-flex; align-items: center; gap: 4px;
+      color: var(--peach);
+      font-family: "Allo Variable Friendly", system-ui, sans-serif;
+      font-size: 10px; font-weight: 600;
+    }
+    .host-slow::before {
+      content: "";
+      width: 5px; height: 5px;
+      border-radius: 50%;
+      background: var(--peach);
+      box-shadow: 0 0 6px rgba(255,200,154,0.65);
     }
     .partner-title {
       font-size: 12.5px; font-weight: 600; color: var(--text);
@@ -904,9 +929,16 @@
       font-family: 'JetBrains Mono', monospace;
     }
     .time-bar {
+      position: relative;
       flex: 1; height: 3px;
       background: rgba(255,255,255,0.06);
       border-radius: 999px; overflow: hidden;
+    }
+    .time-bar.is-idle::after {
+      content: '';
+      position: absolute; inset: 0;
+      background: linear-gradient(90deg, transparent 0%, rgba(244,114,182,0.32) 50%, transparent 100%);
+      animation: __pp_skeleton 1.8s linear infinite;
     }
     .time-fill {
       height: 100%; width: 100%;
@@ -1757,6 +1789,10 @@
         <button class="status" id="status" type="button" title="Copy room code" hidden>
           <span class="dot" id="status-dot"></span>
           <span id="status-text"></span>
+          <svg class="copy-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="9" y="9" width="13" height="13" rx="2"/>
+            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+          </svg>
         </button>
       </div>
 
