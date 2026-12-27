@@ -1249,49 +1249,78 @@
     .grid .key { height: 34px; font-size: 18px; }
     .grid .empty { grid-column: 1 / -1; text-align: center; color: var(--muted); font-size: 12px; padding: 12px 0; }
 
-    /* Minimized puck: refined circular floating token with health halo */
+    /* Minimized puck: crisp matte charcoal-graphite token with sharp pip ripple */
     .puck {
-      --cast: var(--lift-small);
       display: none;
-      width: 40px; height: 40px;
+      width: 42px; height: 42px;
       padding: 0;
       position: relative;
       align-items: center; justify-content: center;
-      place-items: center;
       pointer-events: auto;
-      background: rgba(18, 16, 26, 0.92);
-      border: 1px solid var(--border-strong);
+      background: linear-gradient(180deg, #1d1b20 0%, #111014 100%);
+      border: 1px solid rgba(255,255,255,0.12);
       border-radius: 50%;
       cursor: pointer; touch-action: none; user-select: none;
-      box-shadow: var(--cast), var(--emboss-rim-soft), var(--emboss-base-soft);
-      transition: transform 0.2s var(--ease-out), box-shadow 0.25s ease, border-color 0.2s ease;
+      box-shadow:
+        0 8px 22px rgba(0,0,0,0.55),
+        inset 0 1px 0 rgba(255,255,255,0.16),
+        inset 0 -1px 2px rgba(0,0,0,0.55);
+      transition: transform 0.16s var(--ease-out), border-color 0.2s ease, box-shadow 0.2s ease;
     }
     .puck.is-visible { display: flex; }
     .puck:hover {
-      transform: scale(1.08) translateY(-1px);
-      border-color: rgba(255,255,255,0.28);
-      box-shadow: var(--cast), 0 0 0 1px rgba(255,255,255,0.18), var(--emboss-rim);
+      transform: scale(1.06) translateY(-1px);
+      border-color: rgba(255,255,255,0.24);
+      box-shadow:
+        0 12px 26px rgba(0,0,0,0.62),
+        inset 0 1px 0 rgba(255,255,255,0.24),
+        inset 0 -1px 2px rgba(0,0,0,0.55);
     }
     .puck:active {
       transform: scale(0.95);
     }
-    .puck[data-health="good"] { --cast: 0 4px 18px rgba(94,226,160,0.35); }
-    .puck[data-health="warn"] { --cast: 0 4px 18px rgba(252,211,77,0.38); }
-    .puck[data-health="bad"]  { --cast: 0 4px 18px rgba(255,107,122,0.42); }
     .puck .av {
-      width: 28px; height: 28px;
-      font-size: 15px;
+      width: 30px; height: 30px;
+      font-size: 14px;
       border-radius: 50%;
-      box-shadow: 0 0 0 2px var(--ring);
+      background: #0c0b10;
+      box-shadow: 0 0 0 1.5px var(--ring);
     }
     .puck .dot {
       display: block !important;
       position: absolute;
-      bottom: 2px; right: 2px;
-      width: 9px; height: 9px;
-      border: 2px solid rgba(18, 16, 26, 0.98);
+      bottom: 1px; right: 1px;
+      width: 10px; height: 10px;
+      border: 2px solid #121115;
       border-radius: 50%;
       z-index: 2;
+      box-shadow: none;
+    }
+    .puck[data-health="good"] .dot { background: #5ee2a0; }
+    .puck[data-health="warn"] .dot { background: #fcd34d; }
+    .puck[data-health="bad"]  .dot { background: #ff6b7a; }
+    .puck[data-health="good"] .dot::after,
+    .puck[data-health="warn"] .dot::after,
+    .puck[data-health="bad"]  .dot::after {
+      content: "";
+      position: absolute;
+      inset: -2px;
+      border-radius: 50%;
+      border: 1.5px solid currentColor;
+      color: #5ee2a0;
+      opacity: 0;
+      pointer-events: none;
+      animation: duet-pip-ripple 2.4s var(--ease-out) infinite;
+    }
+    .puck[data-health="warn"] .dot::after { color: #fcd34d; }
+    .puck[data-health="bad"]  .dot::after { color: #ff6b7a; animation-duration: 1.6s; }
+    @keyframes duet-pip-ripple {
+      0%   { transform: scale(0.85); opacity: 0.72; }
+      75%  { transform: scale(2.05); opacity: 0; }
+      100% { transform: scale(2.05); opacity: 0; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .puck .dot::after { animation: none; display: none; }
     }
 
     /* Flash: Lifted card, accent-echo by action. */
@@ -2475,7 +2504,7 @@
       }, { once: true });
       slot.replaceChildren(img);
     } else if (kind === "anon") {
-      slot.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="opacity:0.72;color:var(--text)"><circle cx="12" cy="8" r="4"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0Z"/></svg>`;
+      slot.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="6.5" y="5" width="3.8" height="14" rx="1.9" fill="#ffc89a"/><rect x="13.7" y="5" width="3.8" height="14" rx="1.9" fill="#f472b6"/></svg>`;
     } else if (kind === "mono") {
       slot.replaceChildren(document.createTextNode(key.slice(2)));
     } else {
