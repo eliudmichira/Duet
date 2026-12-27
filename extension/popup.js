@@ -1099,8 +1099,36 @@ function currentSeconds() {
   return total;
 }
 
-const STORY_RING_CIRC = 2 * Math.PI * 20; // matches r="20" in popup.html
-let _lastRingSec = -1;
+const STORY_TICK_COUNT = 25;
+const STORY_TICK_COLORS = [
+  "#ff8a6b", "#ff8273", "#fe7a7c", "#fc7387", "#fa6e93",
+  "#f86ca0", "#f66fad", "#f472b6", "#ec6fc1", "#e36ecc",
+  "#d96dd6", "#cf6cdf", "#c46ae7", "#b868ee", "#ac65f2",
+  "#9f62f5", "#945ff6", "#8b5cf6", "#865ff4", "#8162f2",
+  "#7b65f0", "#7668ee", "#706bec", "#6b6eea", "#6671e8"
+];
+let _storyTicks = [];
+
+function initStoryGauge() {
+  const svg = $("story-gauge");
+  if (!svg || _storyTicks.length) return;
+  const cx = 38, cy = 38, rIn = 25, rOut = 32;
+  const ns = "http://www.w3.org/2000/svg";
+  const nodes = [];
+  for (let i = 0; i < STORY_TICK_COUNT; i++) {
+    const t = i / (STORY_TICK_COUNT - 1);
+    const angle = Math.PI + t * Math.PI; // 180deg (left) → 360deg (right)
+    const line = document.createElementNS(ns, "line");
+    line.setAttribute("x1", (cx + rIn * Math.cos(angle)).toFixed(2));
+    line.setAttribute("y1", (cy + rIn * Math.sin(angle)).toFixed(2));
+    line.setAttribute("x2", (cx + rOut * Math.cos(angle)).toFixed(2));
+    line.setAttribute("y2", (cy + rOut * Math.sin(angle)).toFixed(2));
+    line.setAttribute("class", "story-tick");
+    nodes.push(line);
+  }
+  svg.replaceChildren(...nodes);
+  _storyTicks = nodes;
+}
 
 function fmtTogetherDial(sec) {
   sec = Math.max(0, Math.floor(sec));
@@ -1115,6 +1143,7 @@ function fmtTogetherDial(sec) {
 function renderTogether() {
   const el = $("together-text");
   if (!el) return;
+  initStoryGauge();
   const sec = Math.max(0, Math.floor(currentSeconds()));
   const dial = fmtTogetherDial(sec);
   el.textContent = dial.val;
@@ -1123,22 +1152,16 @@ function renderTogether() {
   const timerEl = $("story-timer");
   if (timerEl) timerEl.title = `This session: ${fmtTogether(sec)}`;
 
-  // Sweep the ring over each 60-second minute; snap cleanly across the 59→0 wrap
-  // so it never rewinds backward around the circle.
-  const ring = $("story-ring-fill");
-  if (ring) {
-    const secMod = sec % 60;
-    const progress = sec > 0 && secMod === 0 ? 1 : secMod / 60;
-    const offset = STORY_RING_CIRC * (1 - progress);
-    const wrapped = _lastRingSec >= 0 && secMod < _lastRingSec;
-    if (wrapped) {
-      ring.classList.add("no-anim");
-      ring.style.strokeDashoffset = String(STORY_RING_CIRC);
-      void ring.getBoundingClientRect();
-      ring.classList.remove("no-anim");
-    }
-    ring.style.strokeDashoffset = String(offset);
-    _lastRingSec = secMod;
+  // Light ticks left-to-right across each 60-second minute.
+  const secMod = sec % 60;
+  const litCount = sec > 0 && secMod === 0
+    ? STORY_TICK_COUNT
+    : Math.max(sec > 0 ? 1 : 0, Math.round((secMod / 60) * STORY_TICK_COUNT));
+  for (let i = 0; i < _storyTicks.length; i++) {
+    const tick = _storyTicks[i];
+    const on = i < litCount;
+    tick.classList.toggle("is-on", on);
+    tick.style.stroke = on ? STORY_TICK_COLORS[i] : "";
   }
 }
 
