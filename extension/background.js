@@ -728,13 +728,14 @@ function broadcastVoiceState(extra = {}) {
   chrome.runtime.sendMessage({ type: "POPUP_VOICE", playing: voicePlaying, ...extra }).catch(() => {});
 }
 
-async function sendVoiceClip({ audio, mime, dur }) {
+async function sendVoiceClip({ audio, mime, dur, bytes }) {
   if (!voiceRef || !myUserId || !currentRoom) return { error: "Not in a room." };
   if (!fbConnected) return { error: "Reconnecting — voice clip not sent." };
   if (typeof audio !== "string" || !audio.length || audio.length > VOICE_MAX_BASE64) {
     return { error: "Voice clip is too large (max 10s)." };
   }
   const clipRef = voiceRef.push();
+  const clipId = clipRef.key;
   try {
     await clipRef.set({
       from: myUserId,
@@ -743,43 +744,61 @@ async function sendVoiceClip({ audio, mime, dur }) {
       mime: String(mime || "audio/webm;codecs=opus").slice(0, 64),
       dur: Math.min(15, Math.max(0.1, Number(dur) || 0.1))
     });
+    console.log("[Duet voice] written", { clipId, bytes: bytes || null, b64Len: audio.length, mime, dur });
     // Fallback cleanup if the partner disconnects before deleting it.
-    setTimeout(() => { clipRef.remove().catch(() => {}); }, 15000);
+    setTimeout(() => { clipRef.remove().catch(() => {}); }, 25000);
     recordOk("sendVoiceClip");
-    return { ok: true };
+    return { ok: true, clipId };
   } catch (err) {
+    console.warn("[Duet voice] write_failed", { clipId, name: err?.name, message: err?.message });
     recordErr("sendVoiceClip", err);
     return { error: err?.message || "Couldn't send voice clip." };
   }
 }
 
 async function playIncomingVoice(clipRef, clip) {
+  const clipId = clipRef.key || "?";
+  const b64Len = typeof clip?.audio === "string" ? clip.audio.length : 0;
+  const mime = clip?.mime || "audio/webm;codecs=opus";
+  console.log("[Duet voice] received", { clipId, b64Len, mime, dur: clip?.dur });
+  if (!b64Len || b64Len > VOICE_MAX_BASE64) {
+    console.warn("[Duet voice] invalid_clip_size", { clipId, b64Len, mime });
+    clipRef.remove().catch(() => {});
+    return;
+  }
   voicePlaying = true;
-  broadcastVoiceState({ dur: clip.dur || 0 });
   let playErr = null;
+  let playedOk = false;
   try {
     await ensureOffscreen();
     const res = await chrome.runtime.sendMessage({
       target: "offscreen",
       type: "OFFSCREEN_PLAY_CLIP",
+      clipId,
       audio: clip.audio,
-      mime: clip.mime || "audio/webm;codecs=opus"
+      mime
     });
     if (res?.error) {
       playErr = res.error;
       recordErr("playIncomingVoice", new Error(res.error));
-      console.warn("[Duet] playIncomingVoice failed:", res.error);
+      console.warn("[Duet voice] play_failed", { clipId, stage: res.stage, error: res.error, mime, b64Len });
     } else {
+      playedOk = true;
       recordOk("playIncomingVoice");
+      console.log("[Duet voice] play_done", { clipId, bytes: res?.bytes, timeout: !!res?.timeout });
     }
   } catch (err) {
     playErr = err?.message || String(err);
     recordErr("playIncomingVoice", err);
-    console.warn("[Duet] playIncomingVoice error:", playErr);
+    console.warn("[Duet voice] play_exception", { clipId, error: playErr });
   } finally {
-    clipRef.remove().catch(() => {});
+    // Delete immediately only after playback succeeds; otherwise keep briefly
+    // so it isn't silently lost (sender's 25s fallback cleans it up).
+    if (playedOk) {
+      clipRef.remove().catch(() => {});
+    }
     voicePlaying = false;
-    broadcastVoiceState(playErr ? { error: playErr } : {});
+    broadcastVoiceState(playErr ? { error: playErr, clipId } : { clipId });
   }
 }
 
@@ -1838,6 +1857,11 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
         case "VOICE_RECORDED":
           if (message.ok && message.audio) sendResponse(await sendVoiceClip(message));
           else sendResponse({ ok: false, error: message.error || "no_audio" });
+          break;
+        case "VOICE_PLAY_STARTED":
+          // Only show "<name> is talking…" once audio actually begins playing.
+          broadcastVoiceState({ dur: message.dur || 0, clipId: message.clipId });
+          sendResponse({ ok: true });
           break;
         case "VOICE_OPEN_SETUP":
           openMicSetupPage();

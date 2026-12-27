@@ -42,71 +42,8 @@
     return bytes;
   }
 
-  let playCtx = null;
-  function getPlayContext() {
-    if (!playCtx || playCtx.state === "closed") {
-      const AC = self.AudioContext || self.webkitAudioContext;
-      if (AC) playCtx = new AC();
-    }
-    return playCtx;
-  }
-
-  async function playViaWebAudio(bytes) {
-    const ctx = getPlayContext();
-    if (!ctx) throw new Error("no_audiocontext");
-    if (ctx.state === "suspended") await ctx.resume();
-    // decodeAudioData detaches the buffer, so pass a copy.
-    const buf = await ctx.decodeAudioData(bytes.buffer.slice(0));
-    return new Promise((resolve, reject) => {
-      try {
-        const src = ctx.createBufferSource();
-        src.buffer = buf;
-        const gain = ctx.createGain();
-        gain.gain.value = 1.0;
-        src.connect(gain);
-        gain.connect(ctx.destination);
-        const timer = setTimeout(() => resolve({ ok: true, timeout: true }), Math.ceil(buf.duration * 1000) + 1500);
-        src.addEventListener("ended", () => {
-          clearTimeout(timer);
-          resolve({ ok: true, via: "webaudio", dur: buf.duration });
-        });
-        src.start(0);
-      } catch (err) {
-        reject(err);
-      }
-    });
-  }
-
-  function playViaAudioElement(bytes, mime) {
-    return new Promise((resolve) => {
-      let url = null;
-      let el = null;
-      let settled = false;
-      const done = (result) => {
-        if (settled) return;
-        settled = true;
-        if (el) { try { el.pause(); el.remove(); } catch {} }
-        if (url) URL.revokeObjectURL(url);
-        resolve(result);
-      };
-      try {
-        const blob = new Blob([bytes], { type: mime || "audio/webm;codecs=opus" });
-        url = URL.createObjectURL(blob);
-        el = document.createElement("audio");
-        el.src = url;
-        el.volume = 1.0;
-        el.muted = false;
-        el.playsInline = true;
-        document.body.appendChild(el);
-        el.addEventListener("ended", () => done({ ok: true, via: "audio" }));
-        el.addEventListener("error", () => done({ error: el.error?.message || "play_error" }));
-        setTimeout(() => done({ ok: true, timeout: true, via: "audio" }), 18000);
-        el.play().catch((err) => done({ error: err?.message || "autoplay_blocked" }));
-      } catch (err) {
-        done({ error: err?.message || "decode_error" });
-      }
-    });
-  }
+  // Kept out of playClip so we use one playback path while collecting logs.
+  // Remove the unused Web Audio helper lines below if single <audio> passes.
 
   async function ensureStream() {
     if (stream && stream.active) return stream;
@@ -182,7 +119,8 @@
         return;
       }
 
-      const payload = { ok: true, audio, mime: actualMime, dur };
+      const payload = { ok: true, audio, mime: actualMime, dur, bytes: blob.size };
+      console.log("[Duet voice] recorded", { bytes: blob.size, b64Len: audio.length, mime: actualMime, dur });
       if (resolve) resolve(payload);
       // Also notify background in case stop happened via the 10s auto-cap.
       else chrome.runtime.sendMessage({ type: "VOICE_RECORDED", ...payload }).catch(() => {});
@@ -211,24 +149,76 @@
     });
   }
 
-  async function playClip(audioB64, mime) {
-    let bytes;
-    try {
-      bytes = base64ToBytes(audioB64);
-    } catch (err) {
-      return { error: err?.message || "decode_error" };
-    }
-    // Try Web Audio first (most reliable in MV3 offscreen documents), then
-    // fall back to a DOM-attached <audio> element.
-    try {
-      return await playViaWebAudio(bytes);
-    } catch (waErr) {
-      const elRes = await playViaAudioElement(bytes, mime);
-      if (elRes?.error) {
-        return { error: `${elRes.error} (webaudio: ${waErr?.message || waErr})` };
+  function playClip(audioB64, mime, clipId) {
+    return new Promise((resolve) => {
+      let url = null;
+      let el = null;
+      let settled = false;
+      const id = clipId || "?";
+      const done = (result) => {
+        if (settled) return;
+        settled = true;
+        if (el) { try { el.pause(); el.remove(); } catch {} }
+        if (url) URL.revokeObjectURL(url);
+        resolve(result);
+      };
+      let bytes;
+      try {
+        bytes = base64ToBytes(audioB64);
+      } catch (err) {
+        console.warn("[Duet voice] decode_failed", { clipId: id, name: err?.name, message: err?.message });
+        return done({ error: `${err?.name || "DecodeError"}: ${err?.message || "decode_failed"}`, stage: "decode" });
       }
-      return elRes;
-    }
+      console.log("[Duet voice] decoded", { clipId: id, bytes: bytes.byteLength, b64Len: audioB64.length, mime });
+      if (bytes.byteLength < 200) {
+        console.warn("[Duet voice] clip_tiny", { clipId: id, bytes: bytes.byteLength, mime });
+        return done({ error: `Clip too small (${bytes.byteLength} bytes)`, stage: "decode" });
+      }
+      try {
+        const blob = new Blob([bytes], { type: mime || "audio/webm;codecs=opus" });
+        url = URL.createObjectURL(blob);
+        el = document.createElement("audio");
+        el.src = url;
+        el.volume = 1.0;
+        el.muted = false;
+        el.playsInline = true;
+        document.body.appendChild(el);
+        el.addEventListener("playing", () => {
+          console.log("[Duet voice] play_started", { clipId: id, mime, bytes: bytes.byteLength, dur: el.duration });
+          chrome.runtime.sendMessage({
+            type: "VOICE_PLAY_STARTED",
+            clipId: id,
+            dur: Number.isFinite(el.duration) ? el.duration : 0
+          }).catch(() => {});
+        }, { once: true });
+        el.addEventListener("ended", () => {
+          console.log("[Duet voice] play_ended", { clipId: id });
+          done({ ok: true, bytes: bytes.byteLength });
+        });
+        el.addEventListener("error", () => {
+          const code = el.error?.code;
+          const msg = el.error?.message || `MediaError(${code})`;
+          console.warn("[Duet voice] play_error", { clipId: id, code, message: msg, mime, bytes: bytes.byteLength });
+          done({ error: msg, code, stage: "media_error" });
+        });
+        setTimeout(() => {
+          console.warn("[Duet voice] play_timeout", { clipId: id });
+          done({ ok: true, timeout: true, bytes: bytes.byteLength });
+        }, 18000);
+        const p = el.play();
+        if (p && typeof p.then === "function") {
+          p.then(() => {
+            console.log("[Duet voice] play_resolved", { clipId: id, paused: el.paused, muted: el.muted, volume: el.volume });
+          }).catch((err) => {
+            console.warn("[Duet voice] play_rejected", { clipId: id, name: err?.name, message: err?.message, mime, bytes: bytes.byteLength });
+            done({ error: `${err?.name || "PlayError"}: ${err?.message || "play_rejected"}`, stage: "play_rejected" });
+          });
+        }
+      } catch (err) {
+        console.warn("[Duet voice] play_exception", { clipId: id, name: err?.name, message: err?.message });
+        done({ error: `${err?.name || "Error"}: ${err?.message || "play_exception"}`, stage: "exception" });
+      }
+    });
   }
 
   chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
@@ -242,7 +232,7 @@
       return true;
     }
     if (msg.type === "OFFSCREEN_PLAY_CLIP") {
-      playClip(msg.audio, msg.mime).then(sendResponse);
+      playClip(msg.audio, msg.mime, msg.clipId).then(sendResponse);
       return true;
     }
   });
