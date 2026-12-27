@@ -51,7 +51,7 @@
       --border-strong: rgba(255, 255, 255, 0.18);
       --text: #f4f1ea;
       --muted: #a6a0b4;
-      --muted-2: #8a8499;
+      --muted-2: #756f86;
       --peach: #ffc89a;
       --coral: #ff8a6b;
       --rose: #f472b6;
@@ -63,6 +63,7 @@
       --emboss-rim: inset 0 1px 0 rgba(255,255,255,0.42);
       --emboss-rim-soft: inset 0 1px 0 rgba(255,255,255,0.10);
       --emboss-base: inset 0 -2px 4px rgba(0,0,0,0.18);
+      --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
     }
 
     * { box-sizing: border-box; }
@@ -108,6 +109,11 @@
         0 24px 60px rgba(0, 0, 0, 0.58),
         var(--emboss-rim-soft),
         var(--emboss-base);
+      animation: cardIn 240ms var(--ease-out) backwards;
+    }
+    @keyframes cardIn {
+      from { opacity: 0; transform: translateY(6px) scale(0.98); }
+      to   { opacity: 1; transform: none; }
     }
 
     .brand {
@@ -145,7 +151,6 @@
       font-weight: 600;
       letter-spacing: 0.1em;
       text-transform: uppercase;
-      font-feature-settings: "case" 1;
       color: var(--muted-2);
     }
 
@@ -215,11 +220,26 @@
       font-size: 12.5px;
       font-weight: 600;
       box-shadow: 0 3px 10px rgba(0,0,0,0.28), var(--emboss-rim-soft);
-      transition: transform 0.12s ease, background 0.15s ease, opacity 0.15s ease;
+      transition: transform 0.14s var(--ease-out), background-color 0.15s ease, box-shadow 0.22s ease, opacity 0.15s ease;
     }
-    button:hover:not(:disabled) { background: linear-gradient(180deg, rgba(255,255,255,0.14) 0%, rgba(255,255,255,0.07) 100%); }
+    @media (hover: hover) and (pointer: fine) {
+      button:hover:not(:disabled) { background: linear-gradient(180deg, rgba(255,255,255,0.14) 0%, rgba(255,255,255,0.07) 100%); }
+    }
     button:active:not(:disabled) { transform: scale(0.97); }
-    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    button.is-primary {
+      border: none;
+      color: #14111c;
+      font-weight: 700;
+      background: linear-gradient(135deg, #ffc89a, var(--coral), var(--rose));
+      box-shadow: 0 6px 18px rgba(255, 138, 107, 0.35), var(--emboss-rim), var(--emboss-base);
+    }
+    @media (hover: hover) and (pointer: fine) {
+      button.is-primary:hover:not(:disabled) {
+        background: linear-gradient(135deg, #ffd4b0, #ff997d, #f682be);
+        transform: translateY(-1px);
+      }
+    }
 
     .ptt {
       width: 100%;
@@ -238,10 +258,19 @@
       user-select: none;
       touch-action: none;
     }
+    .ptt:disabled {
+      opacity: 1;
+      color: var(--muted);
+      background: rgba(0, 0, 0, 0.28);
+      border: 1px solid var(--border);
+      box-shadow: var(--recess);
+    }
     .ptt svg { width: 16px; height: 16px; display: block; flex-shrink: 0; }
-    .ptt:hover:not(:disabled) {
-      background: linear-gradient(135deg, #ffd4b0, #ff997d, #f682be);
-      transform: translateY(-1px);
+    @media (hover: hover) and (pointer: fine) {
+      .ptt:hover:not(:disabled) {
+        background: linear-gradient(135deg, #ffd4b0, #ff997d, #f682be);
+        transform: translateY(-1px);
+      }
     }
     .ptt.recording {
       color: #fff;
@@ -264,9 +293,11 @@
     }
     .meter-fill {
       height: 100%;
-      width: 0%;
+      width: 100%;
       background: linear-gradient(90deg, var(--peach), var(--rose), var(--violet));
-      transition: width 0.06s linear;
+      transform: scaleX(0);
+      transform-origin: left center;
+      transition: transform 0.06s linear;
     }
 
     .timer {
@@ -294,7 +325,6 @@
       font-weight: 700;
       letter-spacing: 0.12em;
       text-transform: uppercase;
-      font-feature-settings: "case" 1;
       color: var(--muted-2);
     }
     audio {
@@ -362,7 +392,7 @@
         <span class="dot"></span>
         <span id="perm-text">Checking microphone…</span>
       </span>
-      <button type="button" id="allow-btn">Allow mic</button>
+      <button type="button" id="allow-btn" class="is-primary">Allow mic</button>
     </div>
 
     <button type="button" class="ptt" id="ptt-btn" disabled>
@@ -395,7 +425,7 @@
     </section>
 
     <p class="privacy-foot">
-      You can close this tab once allowed. Test clips here stay on your device ·
+      Close this tab once allowed · test clips stay local ·
       <a href="https://pausepal-a4d71.web.app/privacy" target="_blank" rel="noopener">Privacy</a>
     </p>
   </main>

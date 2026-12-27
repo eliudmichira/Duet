@@ -40,6 +40,7 @@
     const ready = state === "granted";
     pttBtn.disabled = !ready;
     allowBtn.textContent = ready ? "Mic ready" : "Allow mic";
+    allowBtn.classList.toggle("is-primary", !ready);
     allowBtn.disabled = ready && !!stream;
   }
 
@@ -70,7 +71,7 @@
 
   function runMeter() {
     if (!analyser || !recorder || recorder.state !== "recording") {
-      meterFill.style.width = "0%";
+      meterFill.style.transform = "scaleX(0)";
       return;
     }
     const data = new Uint8Array(analyser.frequencyBinCount);
@@ -80,13 +81,13 @@
       const v = Math.abs(data[i] - 128) / 128;
       if (v > peak) peak = v;
     }
-    meterFill.style.width = `${Math.min(100, Math.round(peak * 180))}%`;
+    meterFill.style.transform = `scaleX(${Math.min(1, peak * 1.8).toFixed(3)})`;
     meterRaf = requestAnimationFrame(runMeter);
   }
 
   function stopMeter() {
     if (meterRaf) { cancelAnimationFrame(meterRaf); meterRaf = null; }
-    meterFill.style.width = "0%";
+    meterFill.style.transform = "scaleX(0)";
   }
 
   async function ensureStream() {
