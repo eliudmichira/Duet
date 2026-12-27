@@ -185,7 +185,10 @@
 
     html, body {
       width: 340px;
-      background: linear-gradient(180deg, #1b1923 0%, #15131c 100%);
+      background:
+        radial-gradient(ellipse 90% 42% at 50% 0%, rgba(255,255,255,0.045), transparent 72%),
+        radial-gradient(circle at 12% 4%, rgba(255,138,107,0.07), transparent 36%),
+        linear-gradient(180deg, #1d1b20 0%, #161519 58%, #121115 100%);
       color: var(--text);
       font-family: "Allo Variable Friendly", system-ui, sans-serif;
       overflow-x: hidden;
@@ -193,28 +196,24 @@
       scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
       scrollbar-width: thin;
       position: relative;
-      /* Outer matte bezel — inner obsidian wells sit inside this frame */
-      --well-bg: #0c0b11;
-      --well-bg-deep: #09080d;
-      --well-edge: rgba(255,255,255,0.045);
-      --well-rim: inset 0 1px 0 rgba(255,255,255,0.04), inset 0 -1px 0 rgba(0,0,0,0.45);
+      /* Outer matte charcoal bezel — inner obsidian wells sit inside this frame */
+      --well-bg: #0c0b10;
+      --well-bg-deep: #09080c;
+      --well-edge: rgba(255,255,255,0.048);
+      --well-rim: inset 0 1px 0 rgba(255,255,255,0.04), inset 0 -1px 0 rgba(0,0,0,0.48);
       --well-radius: 14px;
       box-shadow:
-        inset 0 1px 0 rgba(255,255,255,0.08),
-        inset 0 -1px 0 rgba(0,0,0,0.55);
+        inset 0 1px 0 rgba(255,255,255,0.09),
+        inset 0 -1px 0 rgba(0,0,0,0.62);
     }
 
-    /* ── Atmospheric background (very subtle behind matte bezel) ── */
+    /* ── Vignette & subtle studio sheen (replaces floating blobs) ── */
     body::before {
       content: '';
       position: fixed;
-      inset: -40%;
+      inset: 0;
       background:
-        radial-gradient(circle at 20% 10%, rgba(255,138,107,0.06), transparent 42%),
-        radial-gradient(circle at 85% 22%, rgba(139,92,246,0.07), transparent 46%),
-        radial-gradient(circle at 50% 95%, rgba(244,114,182,0.04), transparent 50%);
-      filter: blur(6px);
-      animation: drift 22s ease-in-out infinite alternate;
+        radial-gradient(ellipse 110% 90% at 50% 45%, transparent 52%, rgba(0,0,0,0.28) 100%);
       pointer-events: none;
       z-index: 0;
     }
@@ -222,14 +221,10 @@
       content: '';
       position: fixed;
       inset: 0;
-      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.045'/%3E%3C/svg%3E");
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.15' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.055'/%3E%3C/svg%3E");
       pointer-events: none;
-      mix-blend-mode: overlay;
+      mix-blend-mode: soft-light;
       z-index: 0;
-    }
-    @keyframes drift {
-      0%   { transform: translate(0, 0) rotate(0deg); }
-      100% { transform: translate(-4%, 3%) rotate(8deg); }
     }
 
     .wrap {
@@ -1043,39 +1038,29 @@
 
     .partner-mismatch {
       display: flex; align-items: center; justify-content: space-between;
-      gap: 8px; margin-top: 10px;
-      padding: 8px 10px;
-      background: rgba(255,200,154,0.06);
-      border: 1px solid rgba(255,200,154,0.18);
-      border-radius: 8px;
+      gap: 8px; margin-top: 8px;
+      padding: 6px 8px 6px 10px;
+      background: rgba(255,200,154,0.05);
+      border: 1px solid rgba(255,200,154,0.14);
+      border-radius: 10px;
       font-size: 11px; color: var(--peach);
     }
     .partner-mismatch button {
-      background: linear-gradient(180deg, #ffd9b3 0%, var(--peach) 50%, #ffb480 100%);
-      color: #14111c;
-      border: none; border-radius: 999px;
-      padding: 5px 11px;
-      font-family: inherit; font-size: 11px; font-weight: 700;
+      background: rgba(255,200,154,0.10);
+      color: var(--peach);
+      border: 1px solid rgba(255,200,154,0.28);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-family: inherit; font-size: 10.5px; font-weight: 600;
       cursor: pointer;
-      transition: var(--press);
-      box-shadow:
-        0 4px 10px rgba(255,200,154,0.40),
-        inset 0 1px 0 rgba(255,255,255,0.45),
-        inset 0 -1px 2px rgba(0,0,0,0.14);
+      transition: transform 0.12s var(--ease-out), background-color 0.15s ease, border-color 0.15s ease;
     }
     .partner-mismatch button:hover {
-      transform: translateY(-1px);
-      box-shadow:
-        0 6px 14px rgba(255,200,154,0.50),
-        inset 0 1px 0 rgba(255,255,255,0.55),
-        inset 0 -1px 2px rgba(0,0,0,0.14);
+      background: rgba(255,200,154,0.18);
+      border-color: rgba(255,200,154,0.45);
     }
     .partner-mismatch button:active {
-      transform: translateY(0);
-      box-shadow:
-        0 1px 4px rgba(255,200,154,0.30),
-        inset 0 1px 0 rgba(255,255,255,0.30),
-        inset 0 -1px 2px rgba(0,0,0,0.10);
+      transform: scale(0.97);
     }
 
 
