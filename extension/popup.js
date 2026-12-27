@@ -1143,8 +1143,8 @@ async function renderStory() {
   const seconds = entry?.seconds || 0;
   const nights = entry?.days ? Object.keys(entry.days).length : 0;
   $("story-stats").textContent = seconds < 60
-    ? (currentSeconds() >= 60 ? "Together right now." : "Your story starts tonight.")
-    : `${fmtStoryTime(seconds)} watched together · ${nights} ${nights === 1 ? "night" : "nights"}`;
+    ? (currentSeconds() >= 60 ? "Live right now" : "First night together")
+    : `${fmtStoryTime(seconds)} watched · ${nights} ${nights === 1 ? "night" : "nights"}`;
 }
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area === "local" && (changes[STORY_KEY] || changes.__duet_pairs) && currentRoomCode) renderStory();

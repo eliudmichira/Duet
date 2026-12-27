@@ -206,9 +206,9 @@
       position: fixed;
       inset: -40%;
       background:
-        radial-gradient(circle at 20% 15%, rgba(255,138,107,0.20), transparent 42%),
-        radial-gradient(circle at 85% 25%, rgba(139,92,246,0.22), transparent 45%),
-        radial-gradient(circle at 50% 95%, rgba(244,114,182,0.16), transparent 50%);
+        radial-gradient(circle at 20% 15%, rgba(255,138,107,0.11), transparent 42%),
+        radial-gradient(circle at 85% 25%, rgba(139,92,246,0.13), transparent 45%),
+        radial-gradient(circle at 50% 95%, rgba(244,114,182,0.08), transparent 50%);
       filter: blur(6px);
       animation: drift 22s ease-in-out infinite alternate;
       pointer-events: none;
@@ -864,8 +864,8 @@
     /* ── Partner now-playing card ──────────────────── */
     /* Container surface — recessed into the popup, not lifted */
     .partner-card {
-      background: rgba(0,0,0,0.20);
-      border: 1px solid var(--border);
+      background: rgba(0,0,0,0.24);
+      border: 1px solid rgba(255,255,255,0.05);
       border-radius: var(--radius-sm);
       padding: 10px 12px;
       margin-bottom: 10px;
@@ -1784,7 +1784,7 @@
         </div>
         <div class="header-brand">
           <div class="logo-text">Du<em>et</em></div>
-          <div class="logo-tag">Two screens, one beat</div>
+          <div class="logo-tag">Watch together</div>
         </div>
         <button class="status" id="status" type="button" title="Copy room code" hidden>
           <span class="dot" id="status-dot"></span>
