@@ -1528,14 +1528,14 @@
       color: var(--peach);
     }
 
-    /* ── Emoji Picker Drawer ──────────────────────── */
+    /* ── Emoji Picker Drawer (matches matte charcoal bezel) ── */
     .emoji-drawer {
       position: absolute;
       bottom: 0; left: 0; right: 0;
       height: 75%;
-      background: linear-gradient(180deg, var(--bg-1) 0%, var(--bg-0) 100%);
-      border-top: 1px solid var(--border-strong);
-      border-radius: 20px 20px 0 0;
+      background: linear-gradient(180deg, #1b191e 0%, #141317 55%, #100f13 100%);
+      border-top: 1px solid rgba(255,255,255,0.09);
+      border-radius: 18px 18px 0 0;
       z-index: 100;
       /* Slides on the compositor (transform), not by animating `bottom`.
          visibility keeps the closed drawer out of the tab order; its delay
@@ -1545,7 +1545,7 @@
       transition: transform 0.22s var(--ease-drawer), visibility 0s 0.22s;
       display: flex;
       flex-direction: column;
-      box-shadow: 0 -12px 32px rgba(0,0,0,0.6);
+      box-shadow: 0 -14px 36px rgba(0,0,0,0.68), inset 0 1px 0 rgba(255,255,255,0.06);
     }
     .emoji-drawer.active {
       transform: none;
@@ -1561,9 +1561,14 @@
     }
     .emoji-drawer-title { font-size: 13px; font-weight: 700; color: var(--text); }
     .emoji-drawer-close {
-      background: none; border: none; color: var(--muted-2);
-      cursor: pointer; font-size: 20px; padding: 4px;
+      background: none; border: none; color: var(--muted);
+      cursor: pointer; font-size: 20px; padding: 0;
+      width: 32px; height: 32px;
+      display: grid; place-items: center;
+      border-radius: 8px;
+      transition: color 0.15s ease, background-color 0.15s ease;
     }
+    .emoji-drawer-close:hover { color: var(--text); background: rgba(255,255,255,0.08); }
     .emoji-categories {
       display: flex; gap: 5px; padding: 0 14px 10px;
       overflow-x: auto; scrollbar-width: none;
@@ -1652,15 +1657,17 @@
     }
     .emoji-search {
       flex: 1;
-      background: rgba(0,0,0,0.30);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 7px 10px;
+      background: var(--well-bg);
+      border: 1px solid var(--well-edge);
+      border-radius: 10px;
+      padding: 8px 11px;
       color: var(--text);
       font-size: 12px; font-family: inherit;
-      outline: none; transition: border-color 0.15s;
+      outline: none;
+      box-shadow: var(--well-rim);
+      transition: border-color 0.15s ease;
     }
-    .emoji-search:focus { border-color: var(--border-strong); }
+    .emoji-search:focus { border-color: rgba(244,114,182,0.45); }
     .emoji-reset-chip {
       background: rgba(255,255,255,0.04);
       border: 1px solid var(--border);

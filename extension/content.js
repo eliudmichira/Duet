@@ -813,8 +813,8 @@
       --recess:            inset 0 1px 2px rgba(0,0,0,0.35), inset 0 -1px 0 rgba(255,255,255,0.04);
       /* Near-opaque on purpose: surfaces sit over playing video without a
          backdrop blur, which would be re-rendered on every video frame. */
-      --surface: linear-gradient(180deg, rgba(32,29,44,0.97) 0%, rgba(18,16,26,0.975) 50%, rgba(11,10,16,0.98) 100%);
-      --badge-bg: linear-gradient(180deg, rgba(32,29,44,0.85) 0%, rgba(18,16,26,0.86) 50%, rgba(11,10,16,0.88) 100%);
+      --surface: linear-gradient(180deg, rgba(29,27,32,0.97) 0%, rgba(20,19,23,0.975) 50%, rgba(12,11,16,0.98) 100%);
+      --badge-bg: linear-gradient(180deg, rgba(29,27,32,0.85) 0%, rgba(20,19,23,0.86) 50%, rgba(12,11,16,0.88) 100%);
       /* Motion tokens (DESIGN.md "Motion"). */
       --ease-out:       cubic-bezier(0.23, 1, 0.32, 1);     /* entrances / exits */
       --ease-overshoot: cubic-bezier(0.3, 1.45, 0.5, 1);    /* the duet mark's click-in */
@@ -853,7 +853,7 @@
       transition: opacity .25s var(--ease-out), transform .25s var(--ease-out), box-shadow .45s ease;
     }
     .badge:hover, .badge:focus-within, .badge.is-open {
-      background: linear-gradient(180deg, rgba(32,29,44,0.94) 0%, rgba(18,16,26,0.95) 50%, rgba(11,10,16,0.96) 100%);
+      background: linear-gradient(180deg, rgba(29,27,32,0.94) 0%, rgba(20,19,23,0.95) 50%, rgba(12,11,16,0.96) 100%);
     }
     .badge.is-visible { opacity: 1; transform: none; }
     .badge[data-health="good"] { --cast: 0 10px 28px rgba(0,0,0,0.40), 0 6px 22px rgba(94,226,160,0.22); }
