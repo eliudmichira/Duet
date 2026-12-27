@@ -1323,35 +1323,48 @@
       .puck .dot::after { animation: none; display: none; }
     }
 
-    /* Flash: Lifted card, accent-echo by action. */
+    /* Flash: sleek matte charcoal-graphite pill with concentric icon cap. */
     .flash {
       --accent: var(--success);
-      display: flex; align-items: center; gap: 10px;
-      padding: 10px 14px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      font-size: 13px;
+      display: flex; align-items: center; gap: 9px;
+      padding: 6px 14px 6px 6px;
+      background: linear-gradient(180deg, rgba(29,27,32,0.95) 0%, rgba(16,15,19,0.97) 100%);
+      border: 1px solid color-mix(in srgb, var(--accent) 28%, rgba(255,255,255,0.08));
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.005em;
       pointer-events: none;
-      box-shadow: 0 12px 30px rgba(0,0,0,0.50), 0 4px 18px color-mix(in srgb, var(--accent) 22%, transparent),
-                  var(--emboss-rim-soft), var(--emboss-base);
-      opacity: 0; transform: translateY(10px) scale(0.96);
-      transition: opacity .4s ease, transform .4s ease;   /* exit: unhurried */
+      box-shadow:
+        0 10px 26px rgba(0,0,0,0.52),
+        inset 0 1px 0 color-mix(in srgb, var(--accent) 22%, rgba(255,255,255,0.12)),
+        inset 0 -1px 2px rgba(0,0,0,0.50);
+      opacity: 0; transform: translateY(8px) scale(0.96);
+      transition: opacity .35s ease, transform .35s ease;   /* exit: unhurried */
     }
     /* Entrance is quick: the duet mark starts animating the moment the flash
        is shown, and a .4s fade hid its first third. */
     .flash.is-visible {
       opacity: 1; transform: none;
-      transition: opacity .15s var(--ease-out), transform .25s var(--ease-out);
+      transition: opacity .15s var(--ease-out), transform .24s var(--ease-out);
     }
-    .flash[data-action="pause"] { --accent: var(--peach); }
+    .flash[data-action="pause"] {
+      --accent: var(--peach);
+      background: linear-gradient(180deg, rgba(38,29,27,0.95) 0%, rgba(20,16,16,0.97) 100%);
+    }
+    .flash[data-action="play"],
+    .flash[data-action="seek"] {
+      --accent: var(--success);
+      background: linear-gradient(180deg, rgba(18,34,27,0.95) 0%, rgba(11,19,16,0.97) 100%);
+    }
     .flash-icon {
-      width: 24px; height: 24px; flex-shrink: 0;
+      width: 26px; height: 26px; flex-shrink: 0;
       display: grid; place-items: center; overflow: hidden;
       border-radius: 50%;
       color: var(--accent);
-      background: color-mix(in srgb, var(--accent) 12%, transparent);
-      box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 30%, transparent);
+      background: #0c0b10;
+      box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 34%, transparent);
     }
 
     /* The duet mark — the logo's two halves clicking together. Plays when
@@ -1360,9 +1373,9 @@
        "click" and a ring pulse. */
     .flash-icon.mark {
       position: relative; overflow: visible;
-      width: 28px; height: 28px;
-      background: radial-gradient(circle at 50% 35%, rgba(255,255,255,0.08), rgba(0,0,0,0.35));
-      box-shadow: inset 0 0 0 1px rgba(255,255,255,0.10), 0 0 14px rgba(244,114,182,0.25);
+      width: 26px; height: 26px;
+      background: #0c0b10;
+      box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 36%, rgba(255,255,255,0.10));
     }
     .mark svg { width: 18px; height: 18px; overflow: visible; animation: duet-click .46s ease .3s both; }
     .mark .half { transform-box: fill-box; animation: .42s var(--ease-overshoot) both; }
