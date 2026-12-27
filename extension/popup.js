@@ -769,14 +769,14 @@ function renderPartnerCard() {
       $("partner-title").textContent = `Paused at ${fmtTime(partnerMeta.currentTime)} · ${fmtAgo(fresh.ageSec)}`;
       const dur = partnerMeta.duration || 0;
       const pct = dur > 0 ? Math.min(100, (partnerMeta.currentTime / dur) * 100) : 0;
-      $("partner-time-fill").style.width = pct + "%";
+      $("partner-time-fill").style.transform = `scaleX(${pct / 100})`;
       $("partner-time-text").textContent = dur > 0
         ? `${fmtTime(partnerMeta.currentTime)} / ${fmtTime(dur)}`
         : fmtTime(partnerMeta.currentTime);
     } else {
       $("partner-host").textContent = "—";
       $("partner-title").textContent = "Waiting for partner's video…";
-      $("partner-time-fill").style.width = "0%";
+      $("partner-time-fill").style.transform = "scaleX(0)";
       $("partner-time-text").textContent = "—:— / —:—";
     }
     $("partner-mismatch").style.display = "none";
@@ -804,7 +804,7 @@ function renderPartnerCard() {
   const cur = partnerMeta.currentTime || 0;
   const dur = partnerMeta.duration || 0;
   const pct = dur > 0 ? Math.min(100, (cur / dur) * 100) : 0;
-  $("partner-time-fill").style.width = `${pct}%`;
+  $("partner-time-fill").style.transform = `scaleX(${pct / 100})`;
   $("partner-time-text").textContent = dur > 0 ? `${fmtTime(cur)} / ${fmtTime(dur)}` : fmtTime(cur);
 
   // Mismatch warning only when we have valid URLs on both sides.

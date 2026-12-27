@@ -143,8 +143,8 @@
       --border:  rgba(255,255,255,0.08);
       --border-strong: rgba(255,255,255,0.14);
       --text:    #f4f1ea;
-      --muted:   #9e98ac;
-      --muted-2: #857f94;
+      --muted:   #8a8597;
+      --muted-2: #5a5668;
 
       /* signature palette — coral → violet */
       --coral:   #ff8a6b;
@@ -193,6 +193,7 @@
       scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
       scrollbar-width: thin;
       position: relative;
+      letter-spacing: -0.005em;
       /* Top rim catches the ambient light; bottom shadow seats the popup */
       box-shadow:
         inset 0 1px 0 rgba(255,255,255,0.07),
@@ -292,7 +293,7 @@
       color: transparent;
     }
     .logo-tag {
-      font-size: 9.5px;
+      font-size: 9px;
       color: var(--muted-2);
       font-weight: 500;
       letter-spacing: 0.08em;
@@ -319,10 +320,11 @@
       font-family: 'JetBrains Mono', monospace;
       color: rgba(244,241,234,0.88);
       cursor: pointer;
-      transition: border-color 0.2s, background 0.2s;
+      transition: transform 0.12s var(--ease-out), border-color 0.2s ease, background-color 0.2s ease;
       box-shadow: var(--lift-small), var(--emboss-rim-soft);
     }
     .status:hover { border-color: rgba(244,114,182,0.38); background: rgba(255,255,255,0.075); }
+    .status:active { transform: scale(0.97); }
     .status[hidden] { display: none; }
     .dot {
       width: 7px; height: 7px;
@@ -841,9 +843,8 @@
       box-shadow: var(--recess);
     }
     .story-timer-lbl {
-      font-size: 9px; font-weight: 700; letter-spacing: 0.1em;
+      font-size: 8px; font-weight: 700; letter-spacing: 0.1em;
       text-transform: uppercase; color: var(--muted-2);
-      font-feature-settings: "case" 1;
       line-height: 1;
     }
     .story-timer strong {
@@ -908,9 +909,11 @@
       border-radius: 999px; overflow: hidden;
     }
     .time-fill {
-      height: 100%; width: 0%;
+      height: 100%; width: 100%;
       background: linear-gradient(90deg, var(--coral), var(--rose), var(--violet));
-      transition: width 0.4s ease;
+      transform: scaleX(0);
+      transform-origin: left center;
+      transition: transform 0.4s var(--ease-out);
     }
     /* pending state — shown while we're connected to a partner but their
        video metadata hasn't arrived yet. Reads as "loading", not "broken". */
@@ -1035,7 +1038,7 @@
     /* Allo extras: figures that don't jiggle as they tick; punctuation
        raised to sit with capitals in the all-caps labels. */
     .story-stats, .partner-time, .drift, .diag-row, .chat-log { font-variant-numeric: tabular-nums; }
-    .me-label, .pairs-label, .partner-label, .room-label, .logo-tag, .story-timer-lbl { font-feature-settings: "case" 1; }
+    .me-label, .pairs-label, .partner-label, .room-label, .logo-tag { font-feature-settings: "case" 1; }
 
     .status[hidden] { display: none; }
 
@@ -1295,12 +1298,12 @@
     }
     .reactions button img.twemoji { width: 19px; height: 19px; vertical-align: 0; }
     .chat-emoji-btn {
-      position: absolute; right: 24px; bottom: 4px;
-      width: 28px; height: 28px; padding: 0;
+      position: absolute; right: 26px; bottom: 7px;
+      width: 24px; height: 24px; padding: 0;
       display: grid; place-items: center;
-      border: none; border-radius: 7px;
+      border: none; border-radius: 6px;
       background: transparent;
-      color: var(--muted);
+      color: rgba(244,241,234,0.48);
       cursor: pointer;
       transition: color .15s, background .15s;
     }
@@ -1320,7 +1323,7 @@
       overflow-y: hidden;
       scrollbar-width: none;
       cursor: text;
-      transition: border 0.2s;
+      transition: border-color 0.2s ease;
       box-shadow: var(--recess);
     }
     .chat-input::-webkit-scrollbar { display: none; }
@@ -1480,7 +1483,7 @@
          lets the slide-out finish first. */
       transform: translateY(100%);
       visibility: hidden;
-      transition: transform 0.35s var(--ease-drawer), visibility 0s 0.35s;
+      transition: transform 0.22s var(--ease-drawer), visibility 0s 0.22s;
       display: flex;
       flex-direction: column;
       box-shadow: 0 -12px 32px rgba(0,0,0,0.6);
@@ -1488,7 +1491,7 @@
     .emoji-drawer.active {
       transform: none;
       visibility: visible;
-      transition: transform 0.35s var(--ease-drawer), visibility 0s;
+      transition: transform 0.32s var(--ease-drawer), visibility 0s;
       @starting-style {
         transform: translateY(100%);
       }
@@ -1499,14 +1502,9 @@
     }
     .emoji-drawer-title { font-size: 13px; font-weight: 700; color: var(--text); }
     .emoji-drawer-close {
-      background: none; border: none; color: var(--muted);
-      cursor: pointer; font-size: 20px; padding: 0;
-      width: 32px; height: 32px;
-      display: grid; place-items: center;
-      border-radius: 8px;
-      transition: color 0.15s ease, background-color 0.15s ease;
+      background: none; border: none; color: var(--muted-2);
+      cursor: pointer; font-size: 20px; padding: 4px;
     }
-    .emoji-drawer-close:hover { color: var(--text); background: rgba(255,255,255,0.08); }
     .emoji-categories {
       display: flex; gap: 5px; padding: 0 14px 10px;
       overflow-x: auto; scrollbar-width: none;
