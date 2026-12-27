@@ -302,5 +302,27 @@ Only partner-driven play/pause gets it. Status and error flashes keep the plain 
 
 If you find yourself raising a fourth or fifth button, you don't have a design problem — you have an information-architecture problem. Cut something or demote it to recessed/flat.
 
+## Hardware bezel & anodized pill refinement (1.4.1)
+
+Used across `popup.html`, `voice-mic.html`, the in-video badge / puck / flash pills in `content.js`, and `docs/index.html` so every surface feels like one machined kit rather than purple gradient cards.
+
+- **Outer matte charcoal-graphite bezel:**
+  - Gradient: `linear-gradient(180deg, #1d1b20 0%, #161519 58%, #121115 100%)`
+  - Overhead studio sheen (`50% 0%`, `rgba(255,255,255,0.045)`) + faint peach glow anchored behind the logo only (`12% 4%`, `rgba(255,138,107,0.07)`) + soft edge vignette + fine `soft-light` micro-grain (`baseFrequency="1.15"`, `opacity="0.055"`).
+  - In-video badge uses the same charcoal-graphite RGB stops at `85–88%` opacity idle, deepening to `94–96%` on `:hover` / `:focus-within` / `.is-open` (still zero `backdrop-filter`).
+- **Inner obsidian wells** (`.room-card`, `.story`, `.partner-card`, `.reactions`, `.chat-input`, `.diag`, `.emoji-search`, `.step`, `.shot`, `.promise`):
+  - `--well-bg: #0c0b10`
+  - `--well-edge: rgba(255,255,255,0.048)`
+  - `--well-rim: inset 0 1px 0 rgba(255,255,255,0.04), inset 0 -1px 0 rgba(0,0,0,0.48)`
+  - `--well-radius: 14px` (nested inside `18–20px` outer frames for concentric corners). No radial color washes or rainbow borders on containers.
+- **Anodized pills** (`.status.is-live`, `.flash`):
+  - Capsule `border-radius: 999px` with tinted dark gradient fill, crisp `1px` top specular rim, and subtle accent border — no blurry outer neon fog.
+  - **Live / Play / Seek (emerald):** `#12241d → #0b1612`, border `rgba(94,226,160,0.32)`, top rim `rgba(167,243,208,0.28)`. The live room pill separates code and copy icon with a `1px` hairline divider and deepens to `#1a3a2d → #10251c` on copy.
+  - **Pause (peach-espresso):** `rgba(38,29,27,0.95) → rgba(20,16,16,0.97)` with `#0c0b10` circular icon well (`26×26`) flush inside `6px 14px 6px 6px` padding.
+- **Segmented radial tick arch gauge** (`.story-gauge`):
+  - `76×44` SVG half-arch (`180° → 360°`) with 25 rounded ticks lighting left-to-right across each 60s minute on the `#ff8a6b → #f472b6 → #6671e8` ramp, framing the `tabular-nums` session readout inside.
+- **Crisp minimized puck** (`.puck`):
+  - `42×42` matte disc (`#1d1b20 → #111014`), single `1.5px` health ring on the `30×30` `#0c0b10` avatar well, sharp `#121115`-cutout `10px` status pip with a GPU `::after` ripple ring (`scale(0.85 → 2.05)`, `opacity: 0.72 → 0`; disabled under `prefers-reduced-motion`). No foggy colored outer halo. Anonymous fallback uses Duet's two peach & rose pause bars.
+
 That's the system. Three tokens deep, infinitely composable, recognizable
 across projects without copying anyone's specific UI.
