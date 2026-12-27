@@ -185,7 +185,7 @@
 
     html, body {
       width: 340px;
-      background: linear-gradient(180deg, #0c0a14 0%, var(--bg-0) 100%);
+      background: linear-gradient(180deg, #1b1923 0%, #15131c 100%);
       color: var(--text);
       font-family: "Allo Variable Friendly", system-ui, sans-serif;
       overflow-x: hidden;
@@ -193,22 +193,26 @@
       scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
       scrollbar-width: thin;
       position: relative;
-      letter-spacing: -0.005em;
-      /* Top rim catches the ambient light; bottom shadow seats the popup */
+      /* Outer matte bezel — inner obsidian wells sit inside this frame */
+      --well-bg: #0c0b11;
+      --well-bg-deep: #09080d;
+      --well-edge: rgba(255,255,255,0.045);
+      --well-rim: inset 0 1px 0 rgba(255,255,255,0.04), inset 0 -1px 0 rgba(0,0,0,0.45);
+      --well-radius: 14px;
       box-shadow:
-        inset 0 1px 0 rgba(255,255,255,0.07),
-        inset 0 -1px 0 rgba(0,0,0,0.5);
+        inset 0 1px 0 rgba(255,255,255,0.08),
+        inset 0 -1px 0 rgba(0,0,0,0.55);
     }
 
-    /* ── Atmospheric background ─────────────────────── */
+    /* ── Atmospheric background (very subtle behind matte bezel) ── */
     body::before {
       content: '';
       position: fixed;
       inset: -40%;
       background:
-        radial-gradient(circle at 20% 15%, rgba(255,138,107,0.11), transparent 42%),
-        radial-gradient(circle at 85% 25%, rgba(139,92,246,0.13), transparent 45%),
-        radial-gradient(circle at 50% 95%, rgba(244,114,182,0.08), transparent 50%);
+        radial-gradient(circle at 20% 10%, rgba(255,138,107,0.06), transparent 42%),
+        radial-gradient(circle at 85% 22%, rgba(139,92,246,0.07), transparent 46%),
+        radial-gradient(circle at 50% 95%, rgba(244,114,182,0.04), transparent 50%);
       filter: blur(6px);
       animation: drift 22s ease-in-out infinite alternate;
       pointer-events: none;
@@ -231,7 +235,7 @@
     .wrap {
       position: relative;
       z-index: 1;
-      padding: 15px 20px 14px;
+      padding: 12px 12px 14px;
     }
 
     /* ── Header ─────────────────────────────────────── */
@@ -354,31 +358,16 @@
     /* Raised container — top rim catches light, soft cast shadow seats it */
     .room-card {
       position: relative;
-      background:
-        radial-gradient(circle at 0% 0%, rgba(255,138,107,0.10), transparent 45%),
-        radial-gradient(circle at 100% 100%, rgba(139,92,246,0.10), transparent 45%),
-        linear-gradient(180deg, rgba(255,255,255,0.05) 0%, rgba(255,255,255,0.02) 100%),
-        var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
+      background: var(--well-bg);
+      border: 1px solid var(--well-edge);
+      border-radius: 16px;
       padding: 18px 16px 16px;
-      margin-bottom: 14px;
+      margin-bottom: 10px;
       overflow: hidden;
-      box-shadow: var(--lift-neutral), var(--emboss-rim-soft), var(--emboss-base);
+      box-shadow: var(--well-rim);
     }
     .room-card::before {
-      content: '';
-      position: absolute;
-      inset: 0;
-      border-radius: var(--radius);
-      padding: 1px;
-      background: linear-gradient(135deg, rgba(255,138,107,0.4), transparent 35%, transparent 65%, rgba(139,92,246,0.4));
-      -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-              mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-      -webkit-mask-composite: xor;
-              mask-composite: exclude;
-      pointer-events: none;
-      opacity: 0.6;
+      display: none;
     }
 
     .room-label {
@@ -770,23 +759,18 @@
       color: transparent;
     }
 
-    /* ── "Our story" card — cinema stub for two ─────── */
+    /* ── "Our story" card — obsidian well inside matte bezel ── */
     .story {
       position: relative;
       display: flex;
       align-items: center;
       gap: 10px;
-      margin-bottom: 10px;
-      padding: 10px 11px;
-      border-radius: 12px;
-      border: 1px solid rgba(244,114,182,0.24);
-      background:
-        radial-gradient(circle at 12% 50%, rgba(255,138,107,0.16), transparent 46%),
-        radial-gradient(circle at 92% 15%, rgba(139,92,246,0.18), transparent 48%),
-        linear-gradient(135deg, rgba(244,114,182,0.10) 0%, rgba(16,13,26,0.72) 100%);
-      box-shadow:
-        inset 0 1px 0 rgba(255,255,255,0.12),
-        0 6px 18px rgba(0,0,0,0.22);
+      margin-bottom: 8px;
+      padding: 12px 13px;
+      border-radius: var(--well-radius);
+      border: 1px solid var(--well-edge);
+      background: var(--well-bg);
+      box-shadow: var(--well-rim);
       overflow: hidden;
     }
     .story-avs {
@@ -893,16 +877,15 @@
       line-height: 1;
     }
 
-    /* ── Partner now-playing card ──────────────────── */
-    /* Container surface — recessed into the popup, not lifted */
+    /* ── Partner now-playing card — deep obsidian well ── */
     .partner-card {
-      background: rgba(0,0,0,0.24);
-      border: 1px solid rgba(255,255,255,0.05);
-      border-radius: var(--radius-sm);
-      padding: 10px 12px;
-      margin-bottom: 10px;
+      background: var(--well-bg);
+      border: 1px solid var(--well-edge);
+      border-radius: var(--well-radius);
+      padding: 12px 13px;
+      margin-bottom: 8px;
       animation: fadeIn 0.25s var(--ease-out) backwards;
-      box-shadow: var(--recess);
+      box-shadow: var(--well-rim);
     }
     .partner-head {
       display: flex; align-items: center; justify-content: space-between;
@@ -1343,12 +1326,12 @@
     .reactions {
       flex: 1;
       display: flex; align-items: center; justify-content: space-around;
-      background: rgba(0,0,0,0.22);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-sm);
+      background: var(--well-bg);
+      border: 1px solid var(--well-edge);
+      border-radius: var(--well-radius);
       padding: 4px;
       gap: 2px;
-      box-shadow: var(--recess);
+      box-shadow: var(--well-rim);
     }
     .reactions button {
       flex: 1;
@@ -1375,9 +1358,9 @@
       width: 100%;
       min-height: 36px;
       line-height: 16px;
-      background: rgba(0,0,0,0.25);
-      border: 1px solid rgba(255,255,255,0.1);
-      border-radius: 8px;
+      background: var(--well-bg);
+      border: 1px solid var(--well-edge);
+      border-radius: 12px;
       padding: 9px 54px 9px 12px;
       color: var(--text);
       font-size: 12px;
@@ -1388,7 +1371,7 @@
       scrollbar-width: none;
       cursor: text;
       transition: border-color 0.2s ease;
-      box-shadow: var(--recess);
+      box-shadow: var(--well-rim);
     }
     .chat-input::-webkit-scrollbar { display: none; }
     .chat-input:empty::before {
@@ -1448,17 +1431,16 @@
       100% { transform: scale(1); }
     }
 
-    /* ── Diagnostics panel ─────────────────────────── */
-    /* Container surface — recessed into the popup */
+    /* ── Diagnostics panel — obsidian well ─────────── */
     .diag {
-      margin-top: 14px;
-      border: 1px solid var(--border);
-      border-radius: var(--radius-sm);
-      background: rgba(0,0,0,0.20);
+      margin-top: 10px;
+      border: 1px solid var(--well-edge);
+      border-radius: var(--well-radius);
+      background: var(--well-bg);
       font-size: 11px;
       overflow: hidden;
-      transition: border-color 0.25s;
-      box-shadow: var(--recess);
+      transition: border-color 0.25s ease;
+      box-shadow: var(--well-rim);
     }
     .diag[open] { border-color: var(--border-strong); }
     .diag summary {
