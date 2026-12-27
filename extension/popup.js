@@ -1009,23 +1009,31 @@ let lastConnStatus = null;
 function applyConnStatus(cs) {
   if (cs !== undefined) lastConnStatus = cs;
   if (!currentRoomCode) return;
-  const pill = $("status-dot");
+  const pill = $("status");
+  const dot = $("status-dot");
   const text = $("status-text");
   if (lastConnStatus && lastConnStatus.code === "offline") {
-    pill.classList.remove("connected");
+    dot.classList.remove("connected");
+    pill?.classList.remove("is-live");
     text.textContent = lastConnStatus.label || "Reconnecting…";
   } else {
-    pill.classList.add("connected");
+    dot.classList.add("connected");
+    pill?.classList.add("is-live");
     text.textContent = currentRoomCode;
   }
 }
 $("status")?.addEventListener("click", async () => {
   if (!currentRoomCode) return;
   try { await navigator.clipboard.writeText(currentRoomCode); } catch {}
+  const pill = $("status");
   const t = $("status-text");
   if (!t) return;
+  pill?.classList.add("is-copied");
   t.textContent = "Copied";
-  setTimeout(() => { if (currentRoomCode) applyConnStatus(); }, 1200);
+  setTimeout(() => {
+    pill?.classList.remove("is-copied");
+    if (currentRoomCode) applyConnStatus();
+  }, 1200);
 });
 
 function renderReconnectState(isReconnecting) {
