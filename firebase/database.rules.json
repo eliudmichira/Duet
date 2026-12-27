@@ -84,6 +84,18 @@
           }
         },
 
+        "buffer": {
+          "$userId": {
+            ".write": "!newData.exists() || (root.child('rooms/' + $roomId + '/created').exists() && root.child('presence/' + $roomId + '/' + $userId).exists())",
+            ".validate": "$userId.length <= 32 && newData.hasChildren(['active', 'ts'])",
+            "active":     { ".validate": "newData.isBoolean()" },
+            "at":         { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() < 86400" },
+            "actionTime": { ".validate": "newData.isNumber() && newData.val() > 0" },
+            "ts":         { ".validate": "newData.isNumber() && newData.val() === now" },
+            "$other":     { ".validate": false }
+          }
+        },
+
         "ping": {
           "$userId": {
             ".write": "!newData.exists() || (root.child('rooms/' + $roomId + '/created').exists() && root.child('presence/' + $roomId + '/' + $userId).exists())",

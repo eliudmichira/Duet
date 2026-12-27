@@ -51,8 +51,10 @@ let metaListenerOff = null;
 let togListenerOff = null;
 let reactionsListenerOff = null;
 let typingListenerOff = null;
+let bufferListenerOff = null;
 let readyListenerOff = null;
 let voiceListenerOff = null;
+let partnerBuffer = null;     // { active, at, actionTime, ts } from partner's buffer node
 
 let serverTimeOffset = 0;
 let partnerMeta = null;       // last meta we saw from the partner
@@ -478,6 +480,7 @@ function myEphemeralRefs() {
     presenceRef,
     metaRef,
     roomRef.child(`typing/${myUserId}`),
+    roomRef.child(`buffer/${myUserId}`),
     roomRef.child(`ping/${myUserId}`)
   ];
 }
@@ -627,6 +630,24 @@ function attachListeners(roomCode) {
   });
   typingListenerOff = () => typingRef.off("value", typingHandler);
 
+  // Buffering lockstep ("Waiting for <partner>…")
+  const bufRef = db.ref(`rooms/${roomCode}/buffer`);
+  const bufHandler = bufRef.on("value", (snap) => {
+    const data = snap.val() || {};
+    const entry = Object.entries(data)
+      .filter(([uid, v]) => uid !== myUserId && v && v.active === true)
+      .map(([, v]) => v)
+      .sort((a, b) => (b.ts || 0) - (a.ts || 0))[0] || null;
+    // Ignore stale buffer flags older than 30s (e.g. abrupt crash before disconnect fires).
+    const fresh = entry && typeof entry.ts === "number" && (serverNow() - entry.ts) < 30000 ? entry : null;
+    const sig = fresh ? `${fresh.active}|${fresh.at ?? ""}|${fresh.ts}` : "";
+    const prevSig = partnerBuffer ? `${partnerBuffer.active}|${partnerBuffer.at ?? ""}|${partnerBuffer.ts}` : "";
+    if (sig === prevSig) return;
+    partnerBuffer = fresh;
+    broadcastToVideoTabs({ type: "PARTNER_BUFFER", buffer: partnerBuffer });
+  });
+  bufferListenerOff = () => bufRef.off("value", bufHandler);
+
   // Reactions
   const reacts = db.ref(`rooms/${roomCode}/reactions`);
   const reactsHandler = reacts.on("child_added", (snap) => {
@@ -662,10 +683,11 @@ function attachListeners(roomCode) {
 }
 
 function detachListeners() {
-  for (const off of [stateListenerOff, presenceListenerOff, metaListenerOff, togListenerOff, reactionsListenerOff, typingListenerOff, readyListenerOff, voiceListenerOff]) {
+  for (const off of [stateListenerOff, presenceListenerOff, metaListenerOff, togListenerOff, reactionsListenerOff, typingListenerOff, bufferListenerOff, readyListenerOff, voiceListenerOff]) {
     try { off?.(); } catch {}
   }
-  stateListenerOff = presenceListenerOff = metaListenerOff = togListenerOff = reactionsListenerOff = typingListenerOff = readyListenerOff = voiceListenerOff = null;
+  stateListenerOff = presenceListenerOff = metaListenerOff = togListenerOff = reactionsListenerOff = typingListenerOff = bufferListenerOff = readyListenerOff = voiceListenerOff = null;
+  partnerBuffer = null;
 }
 
 // ── Push-to-talk Voice Clips (Chrome offscreen document) ────
@@ -1863,6 +1885,29 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
             paired: !!(currentRoom && (await getPairs())[currentRoom]),
             diag
           });
+          break;
+        }
+
+        case "BUFFER_STATE": {
+          const r = currentRoom, u = myUserId;
+          if (!roomRef || !r || !u || !fbConnected) { sendResponse({ ok: false }); break; }
+          const ref = db.ref(`rooms/${r}/buffer/${u}`);
+          if (message.active) {
+            const payload = {
+              active: true,
+              ts: firebase.database.ServerValue.TIMESTAMP
+            };
+            if (typeof message.at === "number" && Number.isFinite(message.at) && message.at >= 0 && message.at < 86400) {
+              payload.at = message.at;
+            }
+            if (typeof message.actionTime === "number" && Number.isFinite(message.actionTime) && message.actionTime > 0) {
+              payload.actionTime = message.actionTime;
+            }
+            ref.set(payload).catch(() => {});
+          } else {
+            ref.remove().catch(() => {});
+          }
+          sendResponse({ ok: true });
           break;
         }
 

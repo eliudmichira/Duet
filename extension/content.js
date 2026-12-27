@@ -80,7 +80,81 @@
   let srcSwappedAt = 0;          // when the attached video last changed source
   let seekingAt = 0;             // when the attached video last started a seek
   const SEEK_STALL_MS = 3000;    // a `waiting` this soon after a seek is the seek loading
+  const BUFFER_DEBOUNCE_MS = 1800;
+  let bufferTimer = null;        // delays reporting a stall so brief blips don't pause partner
+  let iAmBuffering = false;      // did we publish buffer.active = true?
+  let pausedByBuffer = false;    // did partner's stall pause us? (cleared by manual pause / Keep watching)
+  let partnerBuffering = false;  // partner currently stalled
   let typingClearTimer = null;
+
+  function clearMyBuffer() {
+    if (bufferTimer) { clearTimeout(bufferTimer); bufferTimer = null; }
+    if (iAmBuffering) {
+      iAmBuffering = false;
+      safeSend({ type: "BUFFER_STATE", active: false });
+    }
+  }
+  function scheduleMyBuffer(v) {
+    if (bufferTimer || iAmBuffering) return;
+    if (!S.connected || S.isApplyingRemote || !v || v.paused || v.seeking) return;
+    if (Date.now() - seekingAt < SEEK_STALL_MS) return;
+    bufferTimer = setTimeout(() => {
+      bufferTimer = null;
+      if (!extAlive() || !S.connected || S.isApplyingRemote) return;
+      if (!video || video !== v || v.paused || v.seeking || v.readyState >= 3) return;
+      if (Date.now() - seekingAt < SEEK_STALL_MS) return;
+      iAmBuffering = true;
+      safeSend({ type: "BUFFER_STATE", active: true, at: v.currentTime, actionTime: Date.now() });
+    }, BUFFER_DEBOUNCE_MS);
+  }
+  function handlePartnerBuffer(buf) {
+    const active = !!(buf && buf.active);
+    if (active === partnerBuffering) return;
+    partnerBuffering = active;
+    const who = S.partnerName || "Partner";
+    if (active) {
+      if (video && !video.paused) {
+        pausedByBuffer = true;
+        endApplyingRemote();
+        S.isApplyingRemote = true;
+        const expected = new Set(["pause"]);
+        if (typeof buf.at === "number" && Number.isFinite(buf.at) && Math.abs(video.currentTime - buf.at) > 0.4) {
+          try { video.currentTime = buf.at; expected.add("seeked"); } catch {}
+        }
+        try { video.pause(); } catch {}
+        expectedRemoteEvents = expected;
+        applySafetyTimer = setTimeout(endApplyingRemote, 2000);
+      }
+      if (frameOwnsBadge) {
+        showAsk("__pp_buffer_ask", `Waiting for ${who} to finish buffering…`, [
+          {
+            label: "Keep watching",
+            primary: true,
+            onClick: () => {
+              pausedByBuffer = false;
+              if (video && video.paused) {
+                video.play().catch(() => {});
+                sendSync("play");
+              }
+            }
+          }
+        ]);
+      }
+    } else {
+      if (frameOwnsBadge) hideAsk("__pp_buffer_ask");
+      if (pausedByBuffer) {
+        pausedByBuffer = false;
+        if (video && video.paused) {
+          endApplyingRemote();
+          S.isApplyingRemote = true;
+          expectedRemoteEvents = new Set(["play", "playing"]);
+          video.play().catch(() => showFlash("play", "Click the video to resume"));
+          applySafetyTimer = setTimeout(endApplyingRemote, 2000);
+          if (frameOwnsBadge) showFlash("play", `${who} is back — resuming`);
+        }
+      }
+    }
+  }
 
   // Undo sync: save position before catch-up so user can revert
   let preSyncPosition = null;
@@ -358,33 +432,18 @@
     // media that was already loaded is thrown away, so a first load (lazy
     // players set their src on the user's first click) doesn't count, and it
     // is queued before the new media's play/pause events.
-    v.addEventListener("emptied", () => { srcSwappedAt = Date.now(); });
+    v.addEventListener("emptied", () => { srcSwappedAt = Date.now(); clearMyBuffer(); });
     // A seek always stalls briefly while the new spot loads. That isn't the
     // network struggling, so the `waiting` it causes mustn't pause the
     // partner or tell them we're buffering.
-    v.addEventListener("seeking", () => { seekingAt = Date.now(); });
-    v.addEventListener("play",       guard(() => { if (consumeRemoteEvent("play"))    return; sendSync("play");  sendTabInfo(true); }));
-    v.addEventListener("pause",      guard(() => { if (consumeRemoteEvent("pause"))   return; sendSync("pause"); sendTabInfo(true); }));
+    v.addEventListener("seeking", () => { seekingAt = Date.now(); clearMyBuffer(); });
+    v.addEventListener("play",       guard(() => { if (consumeRemoteEvent("play"))    return; pausedByBuffer = false; sendSync("play");  sendTabInfo(true); }));
+    v.addEventListener("pause",      guard(() => { if (consumeRemoteEvent("pause"))   return; pausedByBuffer = false; clearMyBuffer(); sendSync("pause"); sendTabInfo(true); }));
     v.addEventListener("seeked",     guard(() => { if (consumeRemoteEvent("seeked"))  return; sendSync(v.paused ? "pause" : "play"); sendTabInfo(true); }));
     v.addEventListener("ratechange", guard(() => { if (consumeRemoteEvent("ratechange")) return; sendSync(v.paused ? "pause" : "play"); sendTabInfo(true); }));
-    v.addEventListener("waiting",    guard(() => {
-      if (S.isApplyingRemote || !S.connected) return;
-      if (v.seeking || Date.now() - seekingAt < SEEK_STALL_MS) return;
-      const sent = sendSync("pause");
-      if (!sent) return;
-      // Only tell the partner we're buffering if the background accepted the
-      // pause from this player (not an ad frame or a background tab), and at
-      // most once per ~5s so a stuttering stream doesn't spam them.
-      sent.then((res) => {
-        if (!res?.ok) return;
-        const now = Date.now();
-        if (now - (window.__duet_lastBufferPing || 0) > 5000) {
-          window.__duet_lastBufferPing = now;
-          safeSend({ type: "SEND_REACTION", emoji: "⏳ Buffering..." });
-        }
-      });
-    }));
-    v.addEventListener("playing",    guard(() => { if (consumeRemoteEvent("playing")) return; sendSync("play");  sendTabInfo(true); }));
+    v.addEventListener("waiting",    guard(() => { scheduleMyBuffer(v); }));
+    v.addEventListener("canplay",    guard(() => { clearMyBuffer(); }));
+    v.addEventListener("playing",    guard(() => { clearMyBuffer(); if (consumeRemoteEvent("playing")) return; sendSync("play");  sendTabInfo(true); }));
     v.addEventListener("loadedmetadata", guard(() => { sendTabInfo(true); }));
     v.addEventListener("durationchange", guard(() => { sendTabInfo(true); }));
     v.addEventListener("timeupdate", guard(() => { sendTabInfo(); }));
@@ -2808,8 +2867,12 @@
         logSyncEvent("DISCONNECT", {});
         if (tabInfoTimer) { clearInterval(tabInfoTimer); tabInfoTimer = null; }
         readyState = { phase: "none" };
+        clearMyBuffer();
+        partnerBuffering = false;
+        pausedByBuffer = false;
         hideAsk("__pp_ready_ask");
         hideAsk("__pp_follow");
+        hideAsk("__pp_buffer_ask");
         clearTimeout(followTimer);
         renderChatLog([]);
       }
@@ -2829,6 +2892,8 @@
         const ms = Math.min(14000, Math.max(2500, ((message.dur || 3) * 1000) + 800));
         showToast("__pp_voice_toast", "system", [el("span", "", { text: `${who} is talking…` })], ms);
       }
+    } else if (message.type === "PARTNER_BUFFER") {
+      handlePartnerBuffer(message.buffer);
     } else if (message.type === "RECONNECT_STATUS") {
       const connPatch = message.connStatus !== undefined ? { connStatus: message.connStatus } : {};
       setState({ reconnecting: !!message.reconnecting, ...connPatch });
