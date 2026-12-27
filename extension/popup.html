@@ -143,8 +143,8 @@
       --border:  rgba(255,255,255,0.08);
       --border-strong: rgba(255,255,255,0.14);
       --text:    #f4f1ea;
-      --muted:   #8a8597;
-      --muted-2: #5a5668;
+      --muted:   #9e98ac;
+      --muted-2: #857f94;
 
       /* signature palette — coral → violet */
       --coral:   #ff8a6b;
@@ -292,7 +292,7 @@
       color: transparent;
     }
     .logo-tag {
-      font-size: 9px;
+      font-size: 9.5px;
       color: var(--muted-2);
       font-weight: 500;
       letter-spacing: 0.08em;
@@ -841,8 +841,9 @@
       box-shadow: var(--recess);
     }
     .story-timer-lbl {
-      font-size: 8px; font-weight: 700; letter-spacing: 0.1em;
+      font-size: 9px; font-weight: 700; letter-spacing: 0.1em;
       text-transform: uppercase; color: var(--muted-2);
+      font-feature-settings: "case" 1;
       line-height: 1;
     }
     .story-timer strong {
@@ -1294,12 +1295,12 @@
     }
     .reactions button img.twemoji { width: 19px; height: 19px; vertical-align: 0; }
     .chat-emoji-btn {
-      position: absolute; right: 26px; bottom: 7px;
-      width: 24px; height: 24px; padding: 0;
+      position: absolute; right: 24px; bottom: 4px;
+      width: 28px; height: 28px; padding: 0;
       display: grid; place-items: center;
-      border: none; border-radius: 6px;
+      border: none; border-radius: 7px;
       background: transparent;
-      color: rgba(244,241,234,0.48);
+      color: var(--muted);
       cursor: pointer;
       transition: color .15s, background .15s;
     }
@@ -1498,9 +1499,14 @@
     }
     .emoji-drawer-title { font-size: 13px; font-weight: 700; color: var(--text); }
     .emoji-drawer-close {
-      background: none; border: none; color: var(--muted-2);
-      cursor: pointer; font-size: 20px; padding: 4px;
+      background: none; border: none; color: var(--muted);
+      cursor: pointer; font-size: 20px; padding: 0;
+      width: 32px; height: 32px;
+      display: grid; place-items: center;
+      border-radius: 8px;
+      transition: color 0.15s ease, background-color 0.15s ease;
     }
+    .emoji-drawer-close:hover { color: var(--text); background: rgba(255,255,255,0.08); }
     .emoji-categories {
       display: flex; gap: 5px; padding: 0 14px 10px;
       overflow-x: auto; scrollbar-width: none;
