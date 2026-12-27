@@ -1099,10 +1099,47 @@ function currentSeconds() {
   return total;
 }
 
+const STORY_RING_CIRC = 2 * Math.PI * 20; // matches r="20" in popup.html
+let _lastRingSec = -1;
+
+function fmtTogetherDial(sec) {
+  sec = Math.max(0, Math.floor(sec));
+  if (sec < 60) return { val: `${sec}`, unit: "sec" };
+  const h = Math.floor(sec / 3600);
+  const m = Math.floor((sec % 3600) / 60);
+  const s = sec % 60;
+  if (h > 0) return { val: `${h}:${String(m).padStart(2, "0")}`, unit: "hrs" };
+  return { val: `${m}:${String(s).padStart(2, "0")}`, unit: "min" };
+}
+
 function renderTogether() {
   const el = $("together-text");
   if (!el) return;
-  el.textContent = fmtTogether(currentSeconds());
+  const sec = Math.max(0, Math.floor(currentSeconds()));
+  const dial = fmtTogetherDial(sec);
+  el.textContent = dial.val;
+  const unitEl = $("together-unit");
+  if (unitEl) unitEl.textContent = dial.unit;
+  const timerEl = $("story-timer");
+  if (timerEl) timerEl.title = `This session: ${fmtTogether(sec)}`;
+
+  // Sweep the ring over each 60-second minute; snap cleanly across the 59→0 wrap
+  // so it never rewinds backward around the circle.
+  const ring = $("story-ring-fill");
+  if (ring) {
+    const secMod = sec % 60;
+    const progress = sec > 0 && secMod === 0 ? 1 : secMod / 60;
+    const offset = STORY_RING_CIRC * (1 - progress);
+    const wrapped = _lastRingSec >= 0 && secMod < _lastRingSec;
+    if (wrapped) {
+      ring.classList.add("no-anim");
+      ring.style.strokeDashoffset = String(STORY_RING_CIRC);
+      void ring.getBoundingClientRect();
+      ring.classList.remove("no-anim");
+    }
+    ring.style.strokeDashoffset = String(offset);
+    _lastRingSec = secMod;
+  }
 }
 
 function fmtTogether(sec) {

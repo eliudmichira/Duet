@@ -841,24 +841,63 @@
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
     .story-timer {
+      position: relative;
       flex-shrink: 0;
-      display: flex; flex-direction: column; align-items: flex-end;
-      padding: 5px 8px;
-      border-radius: 8px;
-      background: rgba(0,0,0,0.28);
-      border: 1px solid rgba(255,200,154,0.18);
-      box-shadow: var(--recess);
+      width: 48px; height: 48px;
+      border-radius: 50%;
+      background: rgba(0,0,0,0.34);
+      box-shadow: var(--recess), 0 0 0 1px rgba(255,200,154,0.10);
+      display: grid; place-items: center;
     }
-    .story-timer-lbl {
-      font-size: 8px; font-weight: 700; letter-spacing: 0.1em;
-      text-transform: uppercase; color: var(--muted-2);
+    .story-ring {
+      position: absolute;
+      inset: 0;
+      width: 48px; height: 48px;
+      transform: rotate(-90deg);
+      pointer-events: none;
+    }
+    .story-ring-track {
+      fill: none;
+      stroke: rgba(255,255,255,0.08);
+      stroke-width: 2.5;
+    }
+    .story-ring-fill {
+      fill: none;
+      stroke-width: 2.5;
+      stroke-linecap: round;
+      stroke-dasharray: 125.66;
+      stroke-dashoffset: 125.66;
+      transition: stroke-dashoffset 0.35s var(--ease-out);
+      filter: drop-shadow(0 0 4px rgba(244,114,182,0.45));
+    }
+    .story-ring-fill.no-anim { transition: none; }
+    .story-timer-inner {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
       line-height: 1;
+      text-align: center;
     }
     .story-timer strong {
-      margin-top: 2px;
       font-family: 'JetBrains Mono', monospace;
-      font-weight: 700; font-size: 11px; line-height: 1;
+      font-variant-numeric: tabular-nums;
+      font-weight: 700;
+      font-size: 10.5px;
+      line-height: 1;
       color: var(--peach);
+    }
+    .story-timer-lbl {
+      margin-top: 2px;
+      font-size: 7.5px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      font-feature-settings: "case" 1;
+      color: var(--muted-2);
+      line-height: 1;
     }
 
     /* ── Partner now-playing card ──────────────────── */
@@ -1826,9 +1865,22 @@
             <div class="story-title">You &amp; <span id="story-name">your partner</span></div>
             <div class="story-stats" id="story-stats"></div>
           </div>
-          <div class="story-timer">
-            <span class="story-timer-lbl">Session</span>
-            <strong id="together-text">0s</strong>
+          <div class="story-timer" id="story-timer" title="This session" aria-label="Session timer">
+            <svg class="story-ring" viewBox="0 0 48 48" aria-hidden="true">
+              <defs>
+                <linearGradient id="story-ring-grad" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#ffc89a"/>
+                  <stop offset="52%" stop-color="#f472b6"/>
+                  <stop offset="100%" stop-color="#8b5cf6"/>
+                </linearGradient>
+              </defs>
+              <circle class="story-ring-track" cx="24" cy="24" r="20"/>
+              <circle class="story-ring-fill" id="story-ring-fill" cx="24" cy="24" r="20" stroke="url(#story-ring-grad)"/>
+            </svg>
+            <div class="story-timer-inner">
+              <strong id="together-text">0s</strong>
+              <span class="story-timer-lbl" id="together-unit">sec</span>
+            </div>
           </div>
         </div>
 
