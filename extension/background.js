@@ -756,20 +756,30 @@ async function sendVoiceClip({ audio, mime, dur }) {
 async function playIncomingVoice(clipRef, clip) {
   voicePlaying = true;
   broadcastVoiceState({ dur: clip.dur || 0 });
+  let playErr = null;
   try {
     await ensureOffscreen();
-    await chrome.runtime.sendMessage({
+    const res = await chrome.runtime.sendMessage({
       target: "offscreen",
       type: "OFFSCREEN_PLAY_CLIP",
       audio: clip.audio,
       mime: clip.mime || "audio/webm;codecs=opus"
     });
+    if (res?.error) {
+      playErr = res.error;
+      recordErr("playIncomingVoice", new Error(res.error));
+      console.warn("[Duet] playIncomingVoice failed:", res.error);
+    } else {
+      recordOk("playIncomingVoice");
+    }
   } catch (err) {
-    dlog("[Duet] playIncomingVoice error:", err?.message || err);
+    playErr = err?.message || String(err);
+    recordErr("playIncomingVoice", err);
+    console.warn("[Duet] playIncomingVoice error:", playErr);
   } finally {
     clipRef.remove().catch(() => {});
     voicePlaying = false;
-    broadcastVoiceState();
+    broadcastVoiceState(playErr ? { error: playErr } : {});
   }
 }
 

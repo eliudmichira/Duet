@@ -34,12 +34,78 @@
     return btoa(bin);
   }
 
-  function base64ToBlob(b64, mime) {
+  function base64ToBytes(b64) {
     const bin = atob(b64);
     const len = bin.length;
     const bytes = new Uint8Array(len);
     for (let i = 0; i < len; i++) bytes[i] = bin.charCodeAt(i);
-    return new Blob([bytes], { type: mime || "audio/webm;codecs=opus" });
+    return bytes;
+  }
+
+  let playCtx = null;
+  function getPlayContext() {
+    if (!playCtx || playCtx.state === "closed") {
+      const AC = self.AudioContext || self.webkitAudioContext;
+      if (AC) playCtx = new AC();
+    }
+    return playCtx;
+  }
+
+  async function playViaWebAudio(bytes) {
+    const ctx = getPlayContext();
+    if (!ctx) throw new Error("no_audiocontext");
+    if (ctx.state === "suspended") await ctx.resume();
+    // decodeAudioData detaches the buffer, so pass a copy.
+    const buf = await ctx.decodeAudioData(bytes.buffer.slice(0));
+    return new Promise((resolve, reject) => {
+      try {
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        const gain = ctx.createGain();
+        gain.gain.value = 1.0;
+        src.connect(gain);
+        gain.connect(ctx.destination);
+        const timer = setTimeout(() => resolve({ ok: true, timeout: true }), Math.ceil(buf.duration * 1000) + 1500);
+        src.addEventListener("ended", () => {
+          clearTimeout(timer);
+          resolve({ ok: true, via: "webaudio", dur: buf.duration });
+        });
+        src.start(0);
+      } catch (err) {
+        reject(err);
+      }
+    });
+  }
+
+  function playViaAudioElement(bytes, mime) {
+    return new Promise((resolve) => {
+      let url = null;
+      let el = null;
+      let settled = false;
+      const done = (result) => {
+        if (settled) return;
+        settled = true;
+        if (el) { try { el.pause(); el.remove(); } catch {} }
+        if (url) URL.revokeObjectURL(url);
+        resolve(result);
+      };
+      try {
+        const blob = new Blob([bytes], { type: mime || "audio/webm;codecs=opus" });
+        url = URL.createObjectURL(blob);
+        el = document.createElement("audio");
+        el.src = url;
+        el.volume = 1.0;
+        el.muted = false;
+        el.playsInline = true;
+        document.body.appendChild(el);
+        el.addEventListener("ended", () => done({ ok: true, via: "audio" }));
+        el.addEventListener("error", () => done({ error: el.error?.message || "play_error" }));
+        setTimeout(() => done({ ok: true, timeout: true, via: "audio" }), 18000);
+        el.play().catch((err) => done({ error: err?.message || "autoplay_blocked" }));
+      } catch (err) {
+        done({ error: err?.message || "decode_error" });
+      }
+    });
   }
 
   async function ensureStream() {
@@ -145,28 +211,24 @@
     });
   }
 
-  function playClip(audioB64, mime) {
-    return new Promise((resolve) => {
-      let url = null;
-      let settled = false;
-      const done = (result) => {
-        if (settled) return;
-        settled = true;
-        if (url) URL.revokeObjectURL(url);
-        resolve(result);
-      };
-      try {
-        const blob = base64ToBlob(audioB64, mime);
-        url = URL.createObjectURL(blob);
-        const a = new Audio(url);
-        a.addEventListener("ended", () => done({ ok: true }));
-        a.addEventListener("error", () => done({ error: "play_error" }));
-        setTimeout(() => done({ ok: true, timeout: true }), 16000);
-        a.play().catch((err) => done({ error: err?.message || "autoplay_blocked" }));
-      } catch (err) {
-        done({ error: err?.message || "decode_error" });
+  async function playClip(audioB64, mime) {
+    let bytes;
+    try {
+      bytes = base64ToBytes(audioB64);
+    } catch (err) {
+      return { error: err?.message || "decode_error" };
+    }
+    // Try Web Audio first (most reliable in MV3 offscreen documents), then
+    // fall back to a DOM-attached <audio> element.
+    try {
+      return await playViaWebAudio(bytes);
+    } catch (waErr) {
+      const elRes = await playViaAudioElement(bytes, mime);
+      if (elRes?.error) {
+        return { error: `${elRes.error} (webaudio: ${waErr?.message || waErr})` };
       }
-    });
+      return elRes;
+    }
   }
 
   chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {

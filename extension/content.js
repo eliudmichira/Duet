@@ -2891,6 +2891,8 @@
         const who = S.partnerName || "Partner";
         const ms = Math.min(14000, Math.max(2500, ((message.dur || 3) * 1000) + 800));
         showToast("__pp_voice_toast", "system", [el("span", "", { text: `${who} is talking…` })], ms);
+      } else if (frameOwnsBadge && message.error) {
+        showToast("__pp_voice_toast", "system", [el("span", "", { text: "Couldn't play voice clip" })], 3200);
       }
     } else if (message.type === "PARTNER_BUFFER") {
       handlePartnerBuffer(message.buffer);
