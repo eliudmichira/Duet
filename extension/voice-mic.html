@@ -44,14 +44,17 @@
     :root {
       color-scheme: dark;
       accent-color: #ff8a6b;
-      --bg-0: #0a0810;
-      --bg-1: #141020;
-      --surface: rgba(255, 255, 255, 0.045);
-      --border: rgba(255, 255, 255, 0.10);
-      --border-strong: rgba(255, 255, 255, 0.18);
+      --bg-0: #111014;
+      --bg-1: #18171c;
+      --well-bg: #0c0b10;
+      --well-edge: rgba(255, 255, 255, 0.048);
+      --well-rim: inset 0 1px 0 rgba(255, 255, 255, 0.04), inset 0 -1px 0 rgba(0, 0, 0, 0.48);
+      --surface: rgba(255, 255, 255, 0.04);
+      --border: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.14);
       --text: #f4f1ea;
-      --muted: #a6a0b4;
-      --muted-2: #756f86;
+      --muted: #9e98ac;
+      --muted-2: #857f94;
       --peach: #ffc89a;
       --coral: #ff8a6b;
       --rose: #f472b6;
@@ -88,10 +91,8 @@
       font-family: "Allo Variable Friendly", system-ui, sans-serif;
       color: var(--text);
       background:
-        radial-gradient(circle at 18% 12%, rgba(255, 138, 107, 0.10), transparent 44%),
-        radial-gradient(circle at 86% 20%, rgba(139, 92, 246, 0.12), transparent 46%),
-        radial-gradient(circle at 50% 94%, rgba(244, 114, 182, 0.07), transparent 50%),
-        linear-gradient(180deg, #0c0a14 0%, var(--bg-0) 100%);
+        radial-gradient(ellipse 80% 45% at 50% 0%, rgba(255, 255, 255, 0.035), transparent 70%),
+        radial-gradient(ellipse 110% 90% at 50% 50%, #161519 0%, #0d0c10 100%);
     }
 
     .card {
@@ -101,14 +102,14 @@
       padding: 24px 24px 20px;
       border-radius: 20px;
       background:
-        radial-gradient(circle at 0% 0%, rgba(255, 138, 107, 0.08), transparent 45%),
-        radial-gradient(circle at 100% 100%, rgba(139, 92, 246, 0.09), transparent 48%),
-        rgba(20, 16, 32, 0.90);
-      border: 1px solid var(--border);
+        radial-gradient(ellipse 90% 42% at 50% 0%, rgba(255, 255, 255, 0.045), transparent 72%),
+        radial-gradient(circle at 12% 4%, rgba(255, 138, 107, 0.07), transparent 36%),
+        linear-gradient(180deg, #1d1b20 0%, #161519 58%, #121115 100%);
+      border: 1px solid rgba(255, 255, 255, 0.07);
       box-shadow:
-        0 24px 60px rgba(0, 0, 0, 0.58),
-        var(--emboss-rim-soft),
-        var(--emboss-base);
+        0 28px 64px rgba(0, 0, 0, 0.65),
+        inset 0 1px 0 rgba(255, 255, 255, 0.09),
+        inset 0 -1px 0 rgba(0, 0, 0, 0.62);
       animation: cardIn 240ms var(--ease-out) backwards;
     }
     @keyframes cardIn {
@@ -183,11 +184,11 @@
       justify-content: space-between;
       gap: 12px;
       padding: 11px 12px 11px 14px;
-      border-radius: 12px;
-      background: rgba(0, 0, 0, 0.26);
-      border: 1px solid var(--border);
-      box-shadow: var(--recess);
-      margin-bottom: 14px;
+      border-radius: 14px;
+      background: var(--well-bg);
+      border: 1px solid var(--well-edge);
+      box-shadow: var(--well-rim);
+      margin-bottom: 12px;
     }
 
     .pill {
@@ -261,9 +262,9 @@
     .ptt:disabled {
       opacity: 1;
       color: var(--muted);
-      background: rgba(0, 0, 0, 0.28);
-      border: 1px solid var(--border);
-      box-shadow: var(--recess);
+      background: var(--well-bg);
+      border: 1px solid var(--well-edge);
+      box-shadow: var(--well-rim);
     }
     .ptt svg { width: 16px; height: 16px; display: block; flex-shrink: 0; }
     @media (hover: hover) and (pointer: fine) {
@@ -314,10 +315,10 @@
     .playback {
       margin-top: 14px;
       padding: 13px 14px;
-      border-radius: 12px;
-      background: rgba(0, 0, 0, 0.26);
-      border: 1px solid var(--border);
-      box-shadow: var(--recess);
+      border-radius: 14px;
+      background: var(--well-bg);
+      border: 1px solid var(--well-edge);
+      box-shadow: var(--well-rim);
     }
     .playback[hidden] { display: none; }
     .playback-title {
