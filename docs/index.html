@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Duet — Watch together, even apart</title>
   <meta name="description" content="Duet keeps play, pause and seek in sync between two browsers. Watch together on any video site, with chat, reactions and a 3-2-1 start. Free, no accounts." />
-  <meta name="theme-color" content="#0c0a14" />
+  <meta name="theme-color" content="#141317" />
   <link rel="icon" type="image/png" href="/img/favicon.png" />
   <meta property="og:title" content="Duet — Watch together, even apart" />
   <meta property="og:description" content="Play, pause and seek in lockstep — on any video site." />
@@ -25,21 +25,24 @@
       font-display: swap;
     }
 
-    /* Same tokens as the extension (DESIGN.md). */
+    /* Same matte charcoal-graphite + obsidian well tokens as the extension. */
     :root {
-      --bg-0: #0c0a14;
-      --bg-1: #120e1f;
+      --bg-0: #111014;
+      --bg-1: #18171c;
+      --well-bg: #0c0b10;
+      --well-edge: rgba(255,255,255,0.055);
+      --well-rim: inset 0 1px 0 rgba(255,255,255,0.045), inset 0 -1px 0 rgba(0,0,0,0.48);
       --text: #f4f1ea;
-      --muted: #a8a2b6;
-      --muted-2: #6f6982;
+      --muted: #9e98ac;
+      --muted-2: #857f94;
       --peach: #ffc89a;
       --coral: #ff8a6b;
       --rose: #f472b6;
       --violet: #a78bfa;
       --success: #5ee2a0;
-      --border: rgba(255,255,255,0.08);
+      --border: rgba(255,255,255,0.07);
       --border-strong: rgba(255,255,255,0.14);
-      --surface: linear-gradient(180deg, rgba(32,29,44,0.92) 0%, rgba(18,16,26,0.94) 100%);
+      --surface: linear-gradient(180deg, #1d1b20 0%, #151418 100%);
       --emboss-rim: inset 0 1px 0 rgba(255,255,255,0.10);
       --emboss-base: inset 0 -2px 4px rgba(0,0,0,0.18);
       --recess: inset 0 1px 2px rgba(0,0,0,0.35), inset 0 -1px 0 rgba(255,255,255,0.04);
@@ -57,11 +60,12 @@
       font-family: "Allo Variable Friendly", system-ui, sans-serif;
       font-size: 17px; line-height: 1.55;
       -webkit-font-smoothing: antialiased;
-      /* The marquee's light: a rose glow up right, violet low left. */
+      /* Matte charcoal-graphite hardware backdrop with soft studio sheen. */
       background:
-        radial-gradient(1100px 700px at 88% -5%, rgba(244,114,182,0.16), transparent 62%),
-        radial-gradient(900px 700px at -10% 75%, rgba(167,139,250,0.12), transparent 60%),
-        linear-gradient(180deg, var(--bg-1) 0%, var(--bg-0) 60%);
+        radial-gradient(ellipse 90% 45% at 50% 0%, rgba(255,255,255,0.04), transparent 72%),
+        radial-gradient(circle at 12% 4%, rgba(255,138,107,0.06), transparent 38%),
+        radial-gradient(900px 620px at 88% 4%, rgba(244,114,182,0.09), transparent 60%),
+        linear-gradient(180deg, var(--bg-1) 0%, var(--bg-0) 65%);
       background-color: var(--bg-0);
       overflow-x: hidden;
     }
@@ -166,8 +170,8 @@
     .steps { list-style: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; margin-top: 48px; counter-reset: step; }
     .step {
       padding: 26px 24px 28px; border-radius: 20px;
-      background: var(--surface); border: 1px solid var(--border);
-      box-shadow: 0 14px 34px rgba(0,0,0,0.32), var(--emboss-rim), var(--emboss-base);
+      background: var(--well-bg); border: 1px solid var(--well-edge);
+      box-shadow: 0 18px 40px rgba(0,0,0,0.38), var(--well-rim);
     }
     .step::before {
       counter-increment: step; content: counter(step, decimal-leading-zero);
@@ -187,8 +191,9 @@
     .feature li { display: flex; gap: 12px; align-items: baseline; color: var(--text); font-size: 16.5px; }
     .feature li::before { content: ""; flex: 0 0 8px; height: 8px; border-radius: 50%; background: var(--rose); box-shadow: 0 0 10px var(--rose); transform: translateY(-2px); }
     .shot { position: relative; display: grid; place-items: center; padding: clamp(28px, 4vw, 56px); border-radius: 28px;
-      background: radial-gradient(70% 80% at 50% 40%, rgba(244,114,182,0.12), transparent 70%), rgba(255,255,255,0.02);
-      border: 1px solid var(--border); }
+      background: radial-gradient(70% 80% at 50% 35%, rgba(255,255,255,0.03), transparent 70%), var(--well-bg);
+      border: 1px solid var(--well-edge);
+      box-shadow: var(--well-rim); }
     .shot img { border-radius: 18px; box-shadow: 0 34px 70px rgba(0,0,0,0.55), 0 0 0 1px rgba(255,255,255,0.08); }
     .shot .popup { width: min(100%, 340px); }
     .shot .wide { width: 100%; }
@@ -196,7 +201,7 @@
 
     /* Privacy */
     .promises { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; margin-top: 44px; }
-    .promise { padding: 26px; border-radius: 20px; background: rgba(0,0,0,0.2); border: 1px solid var(--border); box-shadow: var(--recess); }
+    .promise { padding: 26px; border-radius: 20px; background: var(--well-bg); border: 1px solid var(--well-edge); box-shadow: var(--well-rim); }
     .promise h3 { font-size: 18px; font-weight: 750; }
     .promise p { margin-top: 8px; color: var(--muted); font-size: 15.5px; }
 
@@ -324,10 +329,11 @@
 
     <div class="feature flip">
       <div class="copy">
-        <div class="kicker">Chat &amp; reactions</div>
+        <div class="kicker">Chat, voice &amp; reactions</div>
         <h2>Talk <span class="grad">without pausing.</span></h2>
-        <p>Messages float across the screen like subtitles, reactions drift up the side, and the history is there when you look away.</p>
+        <p>Messages float across the screen like subtitles, Google Noto 3D emojis render right in the box, and push-to-talk sends quick 10-second voice clips that vanish right after playback.</p>
         <ul>
+          <li>Hold-to-talk walkie-talkie button for quick voice notes</li>
           <li>"Go to Sam" and "Bring Sam here" — back in sync in one click</li>
           <li>Follows them to the next episode, with a "Stay here" escape</li>
           <li>Hide the badge with ✕ — sync keeps running</li>
@@ -340,7 +346,7 @@
       <div class="copy">
         <div class="kicker">Your room</div>
         <h2>Your room. <span class="grad">Your story.</span></h2>
-        <p>Your room with each person is saved, so next time it's one click: "Watch with Sam." Duet keeps a little tally of the nights you've spent watching together — on your computer, nowhere else.</p>
+        <p>Your room with each person is saved, so next time it's one click: "Watch with Sam." A live segmented session gauge ticks beside your shared tally — saved on your computer, nowhere else.</p>
       </div>
       <div class="shot"><img class="popup" src="/img/popup-room.webp" width="680" height="1162" alt="Duet's popup in a room: You and Sam, 14h 20m watched together, 9 nights, Sam is watching Night Drive" loading="lazy" /></div>
     </div>
