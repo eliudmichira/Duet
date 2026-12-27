@@ -1407,6 +1407,7 @@
     .bubble-who {
       display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0;
       font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; font-style: normal;
+      font-feature-settings: "case" 1;
       font-size: max(12px, 0.62em);
       color: var(--who); text-shadow: 0 0 8px color-mix(in srgb, var(--who) 40%, transparent);
     }

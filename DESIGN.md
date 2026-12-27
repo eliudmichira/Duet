@@ -232,6 +232,38 @@ ticks (drift, timers, story totals) and `case` on all-caps labels. Keep
 letter-spacing off Allo text where its `->` → arrow ligature matters
 (browsers drop ligatures when letter-spacing is set).
 
+### Type scale
+
+| Role | Size / Weight | Font | Line-height | Use |
+| --- | --- | --- | --- | --- |
+| Display | `24–30px` / `400 italic` | Instrument Serif | `1.05–1.15` | Hero line, popup title, setup heading |
+| Card title | `16–17px` / `400 italic` | Instrument Serif | `1.1` | Story card ("You & Dada") |
+| Body / title | `12.5–13px` / `500–600` | Allo | `1.35–1.45` | Partner video title, buttons, setup copy |
+| Control / input | `12px` / `500–600` | Allo | `1.33` | Message composer, compact buttons |
+| Code / clock | `10–12px` / `500–700` | JetBrains Mono | `1.0–1.2` | Room codes, timestamps, drift (`tnum`) |
+| Micro label | `9–10px` / `600–700` | Allo | `1.0–1.2` | All-caps eyebrows (`0.08–0.14em` tracking) |
+
+## Spacing scale (4px base)
+
+Every gap, margin, and padding comes from one `4px` grid — never mix scales or invent arbitrary values unless aligning inside a tight optical control.
+
+| Token | Value | Use |
+| --- | --- | --- |
+| `sp-1` | `4px` | Icon-to-label gaps, tight tray key spacing |
+| `sp-2` | `8px` | Related inline controls, row gaps inside cards |
+| `sp-3` | `12px` | Card padding, space between stacked cards |
+| `sp-4` | `16px` | Section separation, outer horizontal margin |
+| `sp-5` | `20px` | Popup/page horizontal padding |
+| `sp-6` | `24px` | Standalone page card padding (`voice-mic.html`) |
+
+## Accessibility & contrast guardrails
+
+- **Text contrast:** Body and control text stay `>= 4.5:1` against their surface (`#f4f1ea` on dark plum passes easily). Never put dark cobalt or dim violet text on dark surfaces.
+- **Hit targets:** Interactive buttons/keys are at least `28px` tall inside dense extension trays and `36–44px` for primary actions and standalone pages.
+- **Focus visibility:** Every keyboard-focusable control (including custom `role="button"` and `contenteditable` composers) keeps a crisp `:focus-visible` outline (`2px solid rgba(139,92,246,0.7–0.85)`).
+- **Non-color cues:** Sync health and errors always pair color with text or icon shape (never red/green dot alone).
+- **Reduced motion:** All animations respect `prefers-reduced-motion: reduce` (keep opacity feedback, drop movement).
+
 ## Motion
 
 Three tokens, defined in `popup.html`, the badge stylesheet in `content.js`, and `docs/join.html` (same values everywhere):
