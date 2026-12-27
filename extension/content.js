@@ -814,6 +814,7 @@
       /* Near-opaque on purpose: surfaces sit over playing video without a
          backdrop blur, which would be re-rendered on every video frame. */
       --surface: linear-gradient(180deg, rgba(32,29,44,0.97) 0%, rgba(18,16,26,0.975) 50%, rgba(11,10,16,0.98) 100%);
+      --badge-bg: linear-gradient(180deg, rgba(32,29,44,0.85) 0%, rgba(18,16,26,0.86) 50%, rgba(11,10,16,0.88) 100%);
       /* Motion tokens (DESIGN.md "Motion"). */
       --ease-out:       cubic-bezier(0.23, 1, 0.32, 1);     /* entrances / exits */
       --ease-overshoot: cubic-bezier(0.3, 1.45, 0.5, 1);    /* the duet mark's click-in */
@@ -844,12 +845,15 @@
       display: flex; flex-direction: column;
       width: 280px;
       pointer-events: auto;
-      background: var(--surface);
+      background: var(--badge-bg);
       border: 1px solid var(--border);
       border-radius: 16px;
       box-shadow: var(--cast), var(--emboss-rim-soft), var(--emboss-base);
       opacity: 0; transform: translateY(6px);
       transition: opacity .25s var(--ease-out), transform .25s var(--ease-out), box-shadow .45s ease;
+    }
+    .badge:hover, .badge:focus-within, .badge.is-open {
+      background: linear-gradient(180deg, rgba(32,29,44,0.94) 0%, rgba(18,16,26,0.95) 50%, rgba(11,10,16,0.96) 100%);
     }
     .badge.is-visible { opacity: 1; transform: none; }
     .badge[data-health="good"] { --cast: 0 10px 28px rgba(0,0,0,0.40), 0 6px 22px rgba(94,226,160,0.22); }
@@ -1407,7 +1411,6 @@
     .bubble-who {
       display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0;
       font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; font-style: normal;
-      font-feature-settings: "case" 1;
       font-size: max(12px, 0.62em);
       color: var(--who); text-shadow: 0 0 8px color-mix(in srgb, var(--who) 40%, transparent);
     }
